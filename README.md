@@ -1,58 +1,167 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# intern-vify
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Shopify app nhúng trong Shopify Admin:
 
-## About Laravel
+- **Frontend**: React 19 + Vite + Polaris web components, chạy trong iframe của Admin, xác thực bằng App Bridge (session token).
+- **Backend**: Laravel 13 (package `kyon147/laravel-shopify`), cung cấp API cho React và là nơi duy nhất gọi Shopify Admin API.
+- **Shopify CLI** chạy cả hai, dựng tunnel và nối app với dev store.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Cấu trúc thư mục
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+.
+├── shopify.app.toml          # cấu hình app (scopes, webhooks, URLs)
+├── package.json              # npm workspaces + các lệnh tắt (dev, build, deploy)
+├── extensions/               # Shopify extensions (nếu có)
+└── web/
+    ├── frontend/             # React + Vite          (shopify.web.toml: role frontend)
+    │   ├── index.html
+    │   ├── vite.config.js    # proxy /api, /authenticate, /webhook sang Laravel
+    │   └── src/              # pages/, components/, lib/
+    └── backend/              # Laravel API           (shopify.web.toml: role backend)
+        ├── app/  routes/  config/  database/  tests/
+        └── public/spa/       # bản build của frontend (production), không commit
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Luồng request khi dev:
 
-## Contributing
+```
+Shopify Admin ─► tunnel ─► proxy của Shopify CLI ─► Vite (React)
+                                                      └─ /api, /authenticate, /webhook ─► Laravel ─► Shopify API
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Yêu cầu
 
-## Code of Conduct
+| Công cụ | Phiên bản |
+|---|---|
+| PHP | ≥ 8.3 |
+| Composer | 2.x |
+| Node.js | ≥ 20 (đang dùng 24) |
+| PostgreSQL | ≥ 15 |
+| Shopify CLI | mới nhất: `npm install -g @shopify/cli@latest` |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Bạn cần có sẵn **app dev riêng** trên Shopify (client id và secret) và một **dev store**. Phần tạo app không nằm trong README này.
 
-## Security Vulnerabilities
+## Cài đặt
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```sh
+git clone https://github.com/DagTool/intern-vify.git
+cd intern-vify
 
-## License
+# 1. Frontend (npm workspaces: cài từ thư mục gốc)
+npm install
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+# 2. Backend
+cd web/backend
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+
+### Cấu hình `web/backend/.env`
+
+```dotenv
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=shopify_app
+DB_USERNAME=laravel
+DB_PASSWORD=secret
+
+SHOPIFY_API_KEY=<client id của app dev>
+SHOPIFY_API_SECRET=<client secret của app dev>
+```
+
+Không sửa `SHOPIFY_API_VERSION` và `SHOPIFY_API_SCOPES`: chúng phải trùng với `shopify.app.toml` (có test kiểm tra).
+Khi chạy qua `shopify app dev`, CLI tự truyền key, secret và scopes vào Laravel, nhưng `.env` vẫn cần cho lúc chạy test hoặc lệnh artisan.
+
+### Tạo database
+
+```sh
+createdb shopify_app                 # hoặc tạo bằng công cụ bạn quen dùng
+php artisan migrate                  # vẫn ở web/backend
+```
+
+## Chạy dev
+
+Ở thư mục gốc:
+
+```sh
+shopify app config link              # lần đầu: liên kết với app dev của bạn
+npm run dev                          # = shopify app dev
+```
+
+CLI sẽ hỏi chọn dev store, tự tạo tunnel (Cloudflare, URL đổi mỗi lần chạy), chạy Vite và Laravel.
+Bấm `p` để mở app trong Admin, `g` để mở GraphiQL, `q` để thoát.
+
+### Dùng tunnel cố định (tuỳ chọn)
+
+Tunnel mặc định đủ cho việc dev app nhúng trong Admin. Muốn test luồng **`/login` → OAuth** từ bên ngoài Admin
+thì cần URL cố định (Tailscale Funnel, ngrok static domain...) và URL đó phải có trong phiên bản app đã release:
+
+```sh
+# Funnel/ngrok của bạn phải trỏ vào cổng 8000 trên máy
+TUNNEL_URL=https://<domain-cua-ban>:8000 npm run dev:tunnel
+```
+
+`dev:tunnel` bật `--dns-result-order=ipv4first` để proxy của CLI nghe trên `127.0.0.1:8000`
+(mặc định Node nghe trên `::1`, tunnel trỏ vào IPv4 sẽ báo 502).
+
+Nên để domain cá nhân trong file `shopify.app.local.toml` (đã có trong `.gitignore`) thay vì sửa `shopify.app.toml`.
+
+### Khi sửa code
+
+| Sửa | Thấy thay đổi |
+|---|---|
+| `web/frontend/src/**` | Tự cập nhật (HMR), không cần reload |
+| PHP (controller, route, service) | Reload trang hoặc gọi lại API |
+| `.env`, `config/*.php` | Reload; nếu không ăn thì `php artisan config:clear` |
+| `shopify.app*.toml` | CLI tự đẩy lại khi đang chạy `dev` |
+
+### Queue
+
+Webhook (ví dụ `app/uninstalled`) được xử lý qua queue (`QUEUE_CONNECTION=database`).
+Muốn xử lý webhook khi dev thì chạy thêm worker:
+
+```sh
+cd web/backend && php artisan queue:work
+```
+
+## Test
+
+```sh
+cd web/backend
+php artisan test
+```
+
+Test dùng SQLite in-memory (cấu hình trong `phpunit.xml`), không đụng vào database dev.
+
+## Các lệnh hay dùng
+
+| Lệnh | Chạy ở | Tác dụng |
+|---|---|---|
+| `npm run dev` | gốc | Chạy app (Shopify CLI + Vite + Laravel) |
+| `npm run dev:tunnel` | gốc | Như trên nhưng dùng tunnel cố định `$TUNNEL_URL` |
+| `npm run build` | gốc | Build React vào `web/backend/public/spa` |
+| `npm run info` | gốc | Xem app, store, các web đang được CLI nhận |
+| `php artisan shop:sync [domain]` | `web/backend` | Đồng bộ lại hồ sơ shop từ Shopify |
+| `php artisan test` | `web/backend` | Chạy test |
+
+## Xác thực (cần biết trước khi viết API)
+
+- Mọi route trong `routes/api.php` đều đi qua `NormalizeShopifyAuthErrors`, `InstallShopFromSessionToken` và `verify.shopify`:
+  request phải có `Authorization: Bearer <session token>`. Ở frontend, luôn gọi API qua `api()` trong `src/lib/api.js`, hàm này tự gắn token.
+- Lấy shop hiện tại bằng `$request->user()`. **Không** đọc tên shop từ query, header hay body: request có tên shop
+  khác với token sẽ bị từ chối (401).
+- Gọi Shopify Admin API bằng `$request->user()->api()->graph(...)`. Không cache hay serialize đối tượng client.
+- Phiên bản API dùng chung: `2026-10` (config, `.env`, `shopify.app.toml`). Đổi thì đổi tất cả cùng lúc.
+
+## Production (tóm tắt)
+
+```sh
+npm run build                                  # React -> web/backend/public/spa
+cd web/backend && composer install --no-dev && php artisan migrate --force
+```
+
+Laravel phục vụ luôn bản build React tại `/`, nên chỉ cần một server. Chạy kèm `php artisan queue:work` (supervisor),
+và trỏ `application_url` cùng `redirect_urls` trong file toml về domain thật, sau đó chạy `shopify app deploy`.
