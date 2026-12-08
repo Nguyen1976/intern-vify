@@ -25,12 +25,16 @@ const backend = {
             ? {}
             : { 'X-Forwarded-Proto': 'https', 'X-Forwarded-Port': '443', 'X-Forwarded-Host': host },
 };
+/*
+ * HMR qua tunnel: websocket server nghe trên localhost:HMR_SERVER_PORT (proxy của CLI chuyển
+ * mọi websocket tới đó). KHÔNG đặt `host`: Vite sẽ bind websocket vào host đó (IP tunnel)
+ * và proxy của CLI không kết nối được. Trình duyệt tự nối wss://<domain tunnel>:443.
+ */
 const hmr =
     host === 'localhost'
         ? { protocol: 'ws', host: 'localhost', port: 64999, clientPort: 64999 }
         : {
               protocol: 'wss',
-              host,
               port: Number(process.env.HMR_SERVER_PORT || process.env.FRONTEND_PORT),
               clientPort: 443,
           };
