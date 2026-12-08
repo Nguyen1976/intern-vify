@@ -6,3 +6,4 @@ node_modules/
 
 # Dump database (chứa token/password) — không commit
 *.sql
+shopify.app.local.toml
