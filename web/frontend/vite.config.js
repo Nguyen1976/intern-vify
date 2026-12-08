@@ -9,13 +9,22 @@ import { fileURLToPath } from 'node:url';
  *   HMR_SERVER_PORT cổng websocket HMR (khai trong [hmr_server] của shopify.web.toml)
  *   HOST           URL tunnel công khai, SHOPIFY_API_KEY
  */
+const host = (process.env.HOST || 'localhost').replace(/^https?:\/\//, '').replace(/\/$/, '');
+
+/*
+ * Laravel sinh URL tuyệt đối (vd. redirect_uri của OAuth) từ Host + X-Forwarded-*.
+ * KHÔNG dùng `xfwd`: chặng CLI -> Vite là http nên nó gửi X-Forwarded-Port: 80 / Proto: http,
+ * làm redirect_uri thành https://<tunnel>:80/authenticate và Shopify từ chối (not whitelisted).
+ * Request đi qua tunnel luôn là https cổng 443, nên khai báo thẳng.
+ */
 const backend = {
     target: `http://127.0.0.1:${process.env.BACKEND_PORT || 8000}`,
-    changeOrigin: false, // giữ Host của tunnel để Laravel sinh URL đúng
-    xfwd: true,
+    changeOrigin: false, // giữ Host của tunnel
+    headers:
+        host === 'localhost'
+            ? {}
+            : { 'X-Forwarded-Proto': 'https', 'X-Forwarded-Port': '443', 'X-Forwarded-Host': host },
 };
-
-const host = (process.env.HOST || 'localhost').replace(/^https?:\/\//, '').replace(/\/$/, '');
 const hmr =
     host === 'localhost'
         ? { protocol: 'ws', host: 'localhost', port: 64999, clientPort: 64999 }
