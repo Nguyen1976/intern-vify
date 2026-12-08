@@ -1,0 +1,8 @@
+# Shopify CLI
+.shopify/
+shopify.app.*.toml.local
+.DS_Store
+node_modules/
+
+# Dump database (chứa token/password) — không commit
+*.sql

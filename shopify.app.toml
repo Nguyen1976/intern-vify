@@ -1,0 +1,28 @@
+# Cấu hình app Shopify — nguồn sự thật cho scopes, URLs, webhooks.
+# `shopify app dev` tự cập nhật URL theo tunnel; `shopify app deploy` đẩy cấu hình này lên Shopify.
+client_id = "87ad992928222620ade1350134a20f3e"
+name = "nguyen"
+application_url = "https://example.com"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+include_config_on_deploy = true
+
+[access_scopes]
+scopes = "read_customers,read_inventory,write_order_edits,read_orders,write_orders,read_products"
+
+[auth]
+redirect_urls = [
+  "https://example.com/authenticate",
+]
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled" ]
+  uri = "/webhook/app-uninstalled"
+
+[pos]
+embedded = false

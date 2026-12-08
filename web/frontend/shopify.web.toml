@@ -1,0 +1,10 @@
+# React (Vite) — Shopify CLI chạy process này với role "frontend":
+# proxy của CLI chuyển MỌI request vào đây, Vite proxy tiếp /api... sang Laravel (xem vite.config.js).
+name = "frontend"
+roles = ["frontend"]
+
+[commands]
+dev = "npm run dev"
+
+[hmr_server]
+http_paths = ["/ping"]

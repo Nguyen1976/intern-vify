@@ -1,0 +1,14 @@
+{
+    "name": "learn-laravel-shopify",
+    "private": true,
+    "scripts": {
+        "dev": "shopify app dev",
+        "deploy": "shopify app deploy",
+        "info": "shopify app info",
+        "build": "npm run build --workspace web/frontend"
+    },
+    "workspaces": [
+        "web/frontend",
+        "extensions/*"
+    ]
+}
