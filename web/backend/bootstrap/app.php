@@ -13,10 +13,6 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
-
-        $middleware->alias([
-            'shopify.context' => \App\Http\Middleware\EnsureShopifyContext::class,
-        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

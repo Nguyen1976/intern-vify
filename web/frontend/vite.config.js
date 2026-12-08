@@ -55,7 +55,6 @@ export default defineConfig(({ command }) => ({
             '^/api(/|$)': backend,
             '^/authenticate': backend,
             '^/webhook': backend,
-            '^/login': backend,
             '^/billing': backend,
         },
     },

@@ -1,33 +1,22 @@
 <?php
 
+use App\Http\Controllers\Auth\ShopifyOAuthController;
 use App\Http\Middleware\ShopifyIframeProtection;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/login', fn () => view('login'))->name('login');
-
-Route::post('/login', function (Request $request) {
-    $shop = strtolower(trim($request->input('shop', '')));
-    $shop = preg_replace('#^https?://#', '', $shop);
-    $shop = rtrim($shop, '/');
-    if (! str_ends_with($shop, '.myshopify.com')) {
-        $shop .= '.myshopify.com';
-    }
-
-    if (! preg_match('/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/', $shop)) {
-        return back()->withErrors(['shop' => 'Tên miền không hợp lệ'])->withInput();
-    }
-
-    return redirect()->route('authenticate', ['shop' => $shop]);
-})->name('login.submit');
+/*
+| OAuth: bắt đầu từ màn đăng nhập (React /login) và nhận callback từ Shopify.
+| Thay cho route `authenticate` của package (xem manual_routes trong config/shopify-app.php).
+*/
+Route::get('/authenticate', ShopifyOAuthController::class)->name('authenticate');
 
 /*
-| PRODUCTION: phục vụ bản build của web/frontend (npm run build -> public/spa).
+| PRODUCTION: phục vụ bản build của web/frontend (npm run build -> public/spa), kể cả /login.
 | Khi dev, Vite phục vụ frontend nên các route này không được gọi tới.
 */
 $spa = function () {
     $index = public_path('spa/index.html');
-    abort_unless(is_file($index), 404, 'Frontend chưa được build: chạy `npm run build` trong web/frontend.');
+    abort_unless(is_file($index), 404, 'Frontend chưa được build: chạy `npm run build`.');
 
     $html = str_replace('%SHOPIFY_API_KEY%', e(config('shopify-app.api_key')), file_get_contents($index));
 
@@ -36,6 +25,7 @@ $spa = function () {
 
 Route::middleware(ShopifyIframeProtection::class)->group(function () use ($spa) {
     Route::get('/', $spa)->name('home');
+    Route::get('/login', $spa)->name('login');
     Route::get('/{path}', $spa)
-        ->where('path', '^(?!api/|authenticate|webhook|login|billing|spa/|up$).*$');
+        ->where('path', '^(?!api/|authenticate|webhook|billing|spa/|up$).*$');
 });

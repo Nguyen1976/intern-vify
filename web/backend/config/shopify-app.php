@@ -55,7 +55,8 @@ return [
     |
     */
 
-    'manual_routes' => env('SHOPIFY_MANUAL_ROUTES', false),
+    // Tắt route package: home/authenticate do app tự định nghĩa (SPA + OAuth có state/HMAC), authenticate.token/api không dùng
+    'manual_routes' => env('SHOPIFY_MANUAL_ROUTES', 'home,authenticate,authenticate.token,api'),
 
     /*
     |--------------------------------------------------------------------------
@@ -160,7 +161,7 @@ return [
     |
     */
 
-    'api_version' => env('SHOPIFY_API_VERSION', '2024-04'),
+    'api_version' => env('SHOPIFY_API_VERSION', '2026-10'),
 
     /*
     |--------------------------------------------------------------------------
@@ -193,7 +194,7 @@ return [
     |
     */
 
-    'api_scopes' => env('SCOPES', env('SHOPIFY_API_SCOPES', 'read_products,write_products,read_themes')),
+    'api_scopes' => env('SCOPES', env('SHOPIFY_API_SCOPES', 'read_orders,write_orders,write_order_edits,read_products,read_customers,read_inventory')),
 
     /*
     |--------------------------------------------------------------------------
