@@ -1,0 +1,36 @@
+# Kiểm tra quy trình nhánh cho mọi Pull Request (xem CONTRIBUTING.md):
+#   - PR vào main chỉ được mở từ dev
+#   - PR vào dev phải đến từ nhánh đặt tên đúng quy ước
+name: Branch policy
+
+on:
+  pull_request:
+    branches: [main, dev]
+
+permissions: {}
+
+jobs:
+  branch-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kiểm tra nhánh nguồn
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+        run: |
+          if [ "$BASE" = "main" ]; then
+            if [ "$HEAD" != "dev" ]; then
+              echo "::error::PR vào 'main' chỉ được mở từ nhánh 'dev' (đang là '$HEAD')."
+              exit 1
+            fi
+            echo "OK: dev -> main"
+            exit 0
+          fi
+
+          case "$HEAD" in
+            feature/*|fix/*|chore/*|docs/*|refactor/*|test/*)
+              echo "OK: $HEAD -> dev" ;;
+            *)
+              echo "::error::Tên nhánh '$HEAD' không đúng quy ước. Dùng feature/, fix/, chore/, docs/, refactor/ hoặc test/."
+              exit 1 ;;
+          esac

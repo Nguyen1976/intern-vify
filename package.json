@@ -6,7 +6,8 @@
         "dev:tunnel": "NODE_OPTIONS=--dns-result-order=ipv4first shopify app dev --tunnel-url=$TUNNEL_URL",
         "deploy": "shopify app deploy",
         "info": "shopify app info",
-        "build": "npm run build --workspace web/frontend"
+        "build": "npm run build --workspace web/frontend",
+        "prepare": "git config core.hooksPath .githooks || true"
     },
     "workspaces": [
         "web/frontend",
