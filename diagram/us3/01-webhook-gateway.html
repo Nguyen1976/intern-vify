@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>US3 · Cổng nhận webhook</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5; --color-ink: #2d3142; --color-muted: #4f5d75; --color-soft: #7a8399;
+      --color-accent: #eb6c36; --color-link: #2e5aa8; --color-rule: rgba(45,49,66,0.12);
+      --font-sans: 'Geist', 'Noto Sans', system-ui, sans-serif;
+      --font-prose: 'Noto Sans', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); padding: 3rem 2rem; }
+    .frame { max-width: 1100px; margin: 0 auto; }
+    nav { font-family: var(--font-mono); font-size: 0.7rem; color: var(--color-soft); margin-bottom: 2rem; line-height: 1.8; }
+    nav a { color: var(--color-muted); text-decoration: none; padding: 0 0.15rem; }
+    nav a.cur { color: var(--color-accent); border-bottom: 1px solid var(--color-accent); }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 0.75rem; }
+    .intro { font-family: var(--font-prose); font-size: 0.92rem; color: var(--color-muted); max-width: 760px; line-height: 1.6; margin-bottom: 1.5rem; }
+    .diagram { overflow-x: auto; }
+    svg { width: 100%; min-width: 860px; display: block; }
+    .notes { display: grid; grid-template-columns: 1.4fr 0.9fr; gap: 1.25rem; margin-top: 2rem; }
+    .card { background: #ffffff; border: 1px solid var(--color-rule); border-radius: 6px; padding: 1.25rem; }
+    .card .eyebrow { margin-bottom: 0.75rem; }
+    .card ol, .card ul { font-family: var(--font-prose); font-size: 0.86rem; line-height: 1.6; padding-left: 1.2rem; color: var(--color-ink); }
+    .card li + li { margin-top: 0.35rem; }
+    code { font-family: var(--font-mono); font-size: 0.78rem; color: var(--color-muted); }
+    footer { margin-top: 2rem; padding-top: 0.75rem; border-top: 1px solid var(--color-rule); font-family: var(--font-mono); font-size: 0.66rem; color: var(--color-soft); }
+    @media (max-width: 760px) { .notes { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <nav><a href="00-architecture.html" title="00 · Kiến trúc tổng thể">00 · Kiến trúc tổng thể</a> · <a href="01-webhook-gateway.html" class="cur" title="01 · Cổng nhận webhook">01 · Cổng nhận webhook</a> · <a href="02-worker-retry.html" title="02 · Worker chạy job">02 · Worker chạy job</a> · <a href="03-app-uninstalled.html" title="03 · app/uninstalled">03 · app/uninstalled</a> · <a href="04-shop-update-scopes.html" title="04 · shop/update &amp; scopes">04 · shop/update &amp; scopes</a> · <a href="05-app-subscriptions.html" title="05 · app_subscriptions/update">05 · app_subscriptions/update</a> · <a href="06-customers-data-request.html" title="06 · customers/data_request">06 · customers/data_request</a> · <a href="07-customers-redact.html" title="07 · customers/redact">07 · customers/redact</a> · <a href="08-shop-redact.html" title="08 · shop/redact + 30 ngày">08 · shop/redact + 30 ngày</a></nav>
+    <p class="eyebrow">US3 · Sequence</p>
+    <h1>Cổng nhận webhook</h1>
+    <p class="intro">Một request webhook đi qua đâu trước khi được xếp hàng. Mục tiêu: trả lời Shopify thật nhanh, không làm việc nặng ở đây.</p>
+    <div class="diagram">
+    <svg viewBox="0 48 960 616" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="01-webhook-gateway-title 01-webhook-gateway-desc">
+      <title id="01-webhook-gateway-title">Cổng nhận webhook</title>
+      <desc id="01-webhook-gateway-desc">Shopify gửi webhook; middleware kiểm HMAC và trả 401 nếu sai; controller kiểm topic và shop, ghi receipt và job trong một transaction rồi trả 200.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+      </defs>
+      <rect x="0" y="48" width="960" height="616" fill="#f5f5f5"/>
+      <rect x="56" y="200" width="728" height="208" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <rect x="56" y="200" width="44" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="78" y="212" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">ALT</text>
+      <rect x="64" y="223" width="68" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="68" y="232" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[HMAC sai]</text>
+      <line x1="64" y1="288" x2="776" y2="288" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+      <rect x="64" y="299" width="73" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="68" y="308" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[HMAC đúng]</text>
+      <line x1="120" y1="128" x2="120" y2="592" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="360" y1="128" x2="360" y2="592" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="600" y1="128" x2="600" y2="592" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="840" y1="128" x2="840" y2="592" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="120" y1="176" x2="357" y2="176" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <rect x="174" y="156" width="132" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="240" y="165" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">POST /WEBHOOKS/{TOPIC}</text>
+      <line x1="360" y1="264" x2="123" y2="264" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <rect x="224" y="244" width="32" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="240" y="253" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">401</text>
+      <line x1="360" y1="336" x2="597" y2="336" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="456" y="316" width="48" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="480" y="325" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NEXT()</text>
+      <path d="M 600,368 H 628 Q 636,368 636,376 V 380 Q 636,388 628,388 H 603" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="644" y="372" width="128" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="708" y="381" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TOPIC · HEADER · SHOP</text>
+      <line x1="600" y1="448" x2="837" y2="448" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="654" y="428" width="132" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="720" y="437" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">BEGIN · INSERT RECEIPT</text>
+      <line x1="600" y1="488" x2="837" y2="488" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="684" y="468" width="72" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="720" y="477" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">INSERT JOBS</text>
+      <line x1="840" y1="528" x2="603" y2="528" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <rect x="696" y="508" width="48" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="720" y="517" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">COMMIT</text>
+      <line x1="600" y1="568" x2="123" y2="568" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <rect x="446" y="548" width="68" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="480" y="557" fill="#eb6c36" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">200 QUEUED</text>
+      <rect x="44.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="44.0" y="72" width="152" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <rect x="52.0" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+      <text x="66" y="89" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+      <text x="120" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Shopify</text>
+      <text x="120" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">X-Shopify-* headers</text>
+      <rect x="284.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="284.0" y="72" width="152" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="292.0" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+      <text x="306" y="89" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MW</text>
+      <text x="360" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">auth.webhook</text>
+      <text x="360" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">VerifyShopify HMAC</text>
+      <rect x="524.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="524.0" y="72" width="152" height="56" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <rect x="532.0" y="80" width="32" height="12" rx="2" fill="transparent" stroke="rgba(235,108,54,0.50)" stroke-width="0.8"/>
+      <text x="548" y="89" fill="#eb6c36" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">HTTP</text>
+      <text x="600" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Webhook controller</text>
+      <text x="600" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">ShopifyWebhookController</text>
+      <rect x="764.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="764.0" y="72" width="152" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+      <rect x="772.0" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+      <text x="786" y="89" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PG</text>
+      <text x="840" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Postgres</text>
+      <text x="840" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">webhook_receipts · jobs</text>
+      <line x1="32" y1="616" x2="928" y2="616" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <text x="32" y="636" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+      <rect x="104" y="632" width="14" height="10" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <text x="124" y="640" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Trọng tâm</text>
+      <rect x="191" y="632" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <text x="211" y="640" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Shopify / ngoài</text>
+      <rect x="307" y="632" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="327" y="640" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Lưu trữ</text>
+      <line x1="384" y1="637" x2="410" y2="637" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <text x="418" y="640" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">HTTP / GraphQL</text>
+      <line x1="509" y1="637" x2="535" y2="637" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="543" y="640" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Gọi nội bộ</text>
+      <line x1="615" y1="637" x2="641" y2="637" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <text x="649" y="640" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Trả về</text>
+      <line x1="701" y1="637" x2="727" y2="637" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="735" y="640" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Kết quả chính</text>
+      <rect x="821" y="629" width="24" height="16" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="825" y="640" fill="#4f5d75" font-size="6.5" font-family="'Geist Mono', monospace">ALT</text>
+      <text x="851" y="640" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Rẽ nhánh / lặp</text>
+    </svg>
+    </div>
+    <div class="notes">
+      <div class="card"><p class="eyebrow">Đọc theo thứ tự</p><ol><li>HMAC-SHA256 tính trên <b>raw body</b> bằng app secret. Sai → <code>401</code> (App Store review kiểm đúng điều này).</li><li>Controller kiểm 3 thứ: topic có trong <code>WebhookTopics::MAP</code> (không → 404); URL topic = header <code>X-Shopify-Topic</code> (lệch → 400); shop trong body = header shop. Lệch shop → log <code>shopify.webhook.ignored</code> và trả <b>200</b> nhưng không làm gì (payload mẫu của CLI dùng <code>{shop}.myshopify.com</code>).</li><li><code>insertOrIgnore</code> vào <code>webhook_receipts</code> (unique <code>webhook_id</code>). Nếu đã có → trùng → bỏ qua, vẫn trả 200 để Shopify thôi gửi lại.</li><li>Receipt và job (bảng <code>jobs</code>) ghi trong <b>cùng transaction</b>: bảng jobs đóng vai outbox. Lỗi DB → rollback cả hai, trả 500 → Shopify retry, không mất sự kiện.</li><li>Trả <code>200 Queued</code>. Mọi việc nặng (GraphQL, xoá dữ liệu, gửi mail) để worker làm — xem <a href="02-worker-retry.html">02</a>.</li></ol></div>
+      <div class="card"><p class="eyebrow">Code liên quan · web/backend</p><ul><li><code>routes/webhooks.php</code></li><li><code>bootstrap/app.php (then:)</code></li><li><code>app/Http/Controllers/Webhooks/ShopifyWebhookController.php</code></li><li><code>app/Webhooks/WebhookTopics.php</code></li><li><code>database/migrations/*_webhook_receipts*</code></li><li><code>tests/Feature/WebhookGatewayTest.php</code></li></ul></div>
+    </div>
+    <footer>US3 · Webhook lifecycle + GDPR · branch feature/webhooks-gdpr</footer>
+  </div>
+</body>
+</html>
