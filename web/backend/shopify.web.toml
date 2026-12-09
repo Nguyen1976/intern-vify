@@ -2,7 +2,7 @@
 # CLI truyền vào: PORT (= BACKEND_PORT), SHOPIFY_API_KEY, SHOPIFY_API_SECRET, SCOPES, HOST/APP_URL.
 name = "backend"
 roles = ["backend"]
-webhooks_path = "/webhook/app-uninstalled"
+webhooks_path = "/webhooks/app/uninstalled"
 auth_callback_path = "/authenticate"
 
 [commands]

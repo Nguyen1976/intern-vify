@@ -1,0 +1,7 @@
+# Scheduler của Laravel (lệnh định kỳ: dọn dữ liệu GDPR, canh hạn, dọn failed_jobs...) — role "background",
+# chạy song song với frontend, backend, worker khi `npm run dev`. Code nằm ở web/backend.
+name = "scheduler"
+roles = ["background"]
+
+[commands]
+dev = "sh ../backend/bin/schedule.sh"
