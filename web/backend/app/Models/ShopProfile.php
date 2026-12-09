@@ -16,6 +16,7 @@ class ShopProfile extends Model
             'plan_partner_development' => 'boolean',
             'plan_shopify_plus'        => 'boolean',
             'synced_at'                => 'datetime',
+            'uninstalled_at'           => 'datetime',
         ];
     }
 

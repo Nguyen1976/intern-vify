@@ -68,6 +68,8 @@ class ShopProfileSyncService
                 'plan_partner_development' => (bool) ($data['plan']['partnerDevelopment'] ?? false),
                 'plan_shopify_plus' => (bool) ($data['plan']['shopifyPlus'] ?? false),
                 'synced_at' => now(),
+                // Sync chạy sau mỗi lần cài (after_authenticate_job) → cài lại thì bỏ dấu "đã gỡ"
+                'uninstalled_at' => null,
             ]
         );
     }
