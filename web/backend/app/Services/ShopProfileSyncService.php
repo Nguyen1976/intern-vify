@@ -38,6 +38,10 @@ class ShopProfileSyncService
           phone
         }
       }
+      # Quyền merchant đang cấp cho app — lấy cùng lần gọi, khỏi tốn thêm request
+      currentAppInstallation {
+        accessScopes { handle }
+      }
     }
     GQL;
 
@@ -67,6 +71,7 @@ class ShopProfileSyncService
                 'plan_name' => $data['plan']['publicDisplayName'] ?? null,
                 'plan_partner_development' => (bool) ($data['plan']['partnerDevelopment'] ?? false),
                 'plan_shopify_plus' => (bool) ($data['plan']['shopifyPlus'] ?? false),
+                'access_scopes' => $data['accessScopes'] ?? null,
                 'synced_at' => now(),
                 // Sync chạy sau mỗi lần cài (after_authenticate_job) → cài lại thì bỏ dấu "đã gỡ"
                 'uninstalled_at' => null,
@@ -91,7 +96,17 @@ class ShopProfileSyncService
             throw new RuntimeException('Không lấy được thông tin shop từ Shopify');
         }
 
-        return $this->toArray($response['body'])['data']['shop'] ?? null;
+        $data = $this->toArray($response['body'])['data'] ?? [];
+
+        if (empty($data['shop'])) {
+            return null;
+        }
+
+        // Gộp danh sách quyền vào cùng mảng shop: ["read_orders", "read_products", ...] (đã sắp xếp)
+        $scopes = array_column($data['currentAppInstallation']['accessScopes'] ?? [], 'handle');
+        sort($scopes);
+
+        return $data['shop'] + ['accessScopes' => $scopes];
     }
 
     /** Package trả body dạng object ResponseAccess, chuyển về mảng thuần */

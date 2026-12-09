@@ -13,6 +13,7 @@ class ShopProfile extends Model
     {
         return [
             'billing_address'          => 'array',
+            'access_scopes'            => 'array',
             'plan_partner_development' => 'boolean',
             'plan_shopify_plus'        => 'boolean',
             'synced_at'                => 'datetime',
