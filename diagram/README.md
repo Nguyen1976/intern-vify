@@ -1,12 +1,16 @@
 # Diagram
 
 Sơ đồ của dự án, chia theo user story (US). Mỗi US có **1 sơ đồ kiến trúc tổng thể** (`00-architecture.html`)
-và các **sequence nhỏ** cho từng luồng — đọc từ tổng quát xuống chi tiết. Mở file `.html` bằng trình duyệt;
+và các **sequence nhỏ** cho từng luồng — đọc từ tổng quát xuống chi tiết.
+
+**Bắt đầu từ `usN/index.html`**: trang gom toàn bộ diagram của US đó vào một chỗ (mục lục bên trái, kiến trúc
+trước rồi tới từng sequence). Các file `00–NN` là bản lẻ của từng diagram. Mở bằng trình duyệt;
 mỗi trang có thanh điều hướng sang các sơ đồ còn lại, phần "Đọc theo thứ tự" và danh sách file code liên quan.
 
 ```
 diagram/
 └── us3/                              # US3 — webhook vòng đời + GDPR (nhánh feature/webhooks-gdpr)
+    ├── index.html                    # ★ gom tất cả diagram US3 vào một trang
     ├── 00-architecture.html          # tổng thể: gateway → queue → worker → DB / mail / Shopify
     ├── 01-webhook-gateway.html       # HMAC, kiểm topic/shop, receipt + job trong 1 transaction
     ├── 02-worker-retry.html          # retry, backoff, THROTTLED, failed_jobs
