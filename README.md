@@ -6,6 +6,9 @@ Shopify app nhúng trong Shopify Admin:
 - **Backend**: Laravel 13 (package `kyon147/laravel-shopify`), cung cấp API cho React và là nơi duy nhất gọi Shopify Admin API.
 - **Shopify CLI** chạy cả hai, dựng tunnel và nối app với dev store.
 
+> **Quy trình nhánh: đọc [CONTRIBUTING.md](CONTRIBUTING.md) trước khi code.**
+> Không push trực tiếp lên `main`. Mọi việc tạo nhánh từ `dev` (`feature/…`, `fix/…`) rồi mở PR vào `dev`.
+
 ## Cấu trúc thư mục
 
 ```
@@ -45,7 +48,7 @@ Bạn cần có sẵn **app dev riêng** trên Shopify (client id và secret) v�
 ## Cài đặt
 
 ```sh
-git clone https://github.com/DagTool/intern-vify.git
+git clone https://github.com/Nguyen1976/intern-vify.git
 cd intern-vify
 
 # 1. Frontend (npm workspaces: cài từ thư mục gốc)

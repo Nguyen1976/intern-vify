@@ -1,0 +1,16 @@
+#!/bin/sh
+# Chặn push trực tiếp lên nhánh main (xem CONTRIBUTING.md).
+# Hook được bật tự động khi chạy `npm install` ở thư mục gốc (script "prepare").
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    if [ "$remote_ref" = "refs/heads/main" ]; then
+        echo ""
+        echo "✋ Không được push trực tiếp lên 'main'."
+        echo "   Quy trình: tạo nhánh từ 'dev' -> PR vào 'dev' -> PR 'dev' vào 'main'."
+        echo "   Xem CONTRIBUTING.md"
+        echo ""
+        exit 1
+    fi
+done
+
+exit 0
