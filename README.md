@@ -200,6 +200,50 @@ Test dùng SQLite in-memory (cấu hình trong `phpunit.xml`), không đụng v�
 - Gọi Shopify Admin API bằng `$request->user()->api()->graph(...)`. Không cache hay serialize đối tượng client.
 - Phiên bản API dùng chung: `2026-10` (config, `.env`, `shopify.app.toml`). Đổi thì đổi tất cả cùng lúc.
 
+## Webhook & GDPR
+
+Shopify gửi mọi webhook tới **một cổng**: `POST /webhooks/{topic}` (`routes/webhooks.php` →
+`ShopifyWebhookController`). Cổng chỉ kiểm tra, ghi nhận rồi đẩy job vào queue và trả 200 ngay (Shopify chờ tối đa 5s):
+
+| Kiểm tra | Sai thì |
+|---|---|
+| Chữ ký HMAC (`auth.webhook`) | 401 |
+| Topic có trong `app/Webhooks/WebhookTopics.php` | 404 |
+| Topic trên URL = header `X-Shopify-Topic`; có `X-Shopify-Webhook-Id`; body là JSON | 400 |
+| Shop trong body (đã ký) = header `X-Shopify-Shop-Domain` | 200 nhưng **không xử lý** (payload mẫu / header bị đổi) |
+| `X-Shopify-Webhook-Id` chưa từng nhận (`webhook_receipts`) | 200, không chạy lại job |
+
+| Topic | Job | Việc |
+|---|---|---|
+| `app/uninstalled` | `AppUninstalledJob` | Xoá token, session, cache; đánh dấu `shop_profiles.uninstalled_at`; **giữ** dữ liệu. Bỏ qua nếu token vẫn dùng được (sự kiện cũ tới sau khi đã cài lại) |
+| `app/scopes_update` | `AppScopesUpdateJob` | Hỏi lại Shopify quyền đang cấp → `shop_profiles.access_scopes`; cảnh báo thiếu quyền |
+| `shop/update` | `ShopUpdateJob` | Đồng bộ lại hồ sơ qua GraphQL; đổi tiền tệ thì xoá cache shop |
+| `app_subscriptions/update` | `AppSubscriptionsUpdateJob` | Lưu trạng thái gói (`app_subscriptions`), bỏ sự kiện cũ theo `updated_at` |
+| `customers/data_request` | `CustomersDataRequestJob` | Xuất JSON dữ liệu khách, email cho chủ shop (email liên hệ) |
+| `customers/redact` | `CustomersRedactJob` | Xoá dữ liệu của khách đó trong shop đó |
+| `shop/redact` | `ShopRedactJob` | Xoá **cứng** toàn bộ dữ liệu shop (không bao giờ xoá shop đang cài) |
+
+Mỗi yêu cầu GDPR ghi một dòng `gdpr_requests` (hạn 30 ngày, trạng thái, số bản ghi đã xoá theo nguồn) làm bằng chứng.
+
+**Thêm topic mới:** khai báo trong `shopify.app.toml` (uri `/webhooks/<topic>`) **và** thêm vào
+`WebhookTopics::MAP` + viết job kế thừa `App\Jobs\Webhooks\WebhookJob`. Test `WebhookGatewayTest` bắt lỗi nếu hai nơi lệch nhau
+hoặc job chưa tồn tại. Sau đó `npm run deploy`.
+
+**Lưu dữ liệu mới (bảng mới):** test `GdprDataMapTest` sẽ đỏ cho tới khi khai báo bảng trong `config/gdpr.php`
+(`tables`). Nếu bảng có dữ liệu cá nhân → viết một nguồn `App\Gdpr\CustomerDataSource` (xuất / xoá theo khách / xoá theo shop)
+và đăng ký trong `sources`. Các job GDPR tự áp dụng cho nguồn mới.
+
+**Thử webhook khi dev** (app đang chạy với tunnel):
+
+```sh
+shopify app webhook trigger --topic shop/update --api-version 2026-10 \
+  --delivery-method http --address "$TUNNEL_URL/webhooks/shop/update"
+```
+
+Payload mẫu của CLI dùng shop giả (`shop.myshopify.com`, `{shop}.myshopify.com`) nên job sẽ *bỏ qua* — dùng để kiểm
+tra đường đi và chữ ký. Muốn thấy xử lý thật: thao tác trên store dev (gỡ/cài lại app, đổi tên shop) rồi xem
+`storage/logs/laravel.log` (`grep shopify.`).
+
 ## Production (tóm tắt)
 
 ```sh

@@ -107,15 +107,29 @@ class WebhookGatewayTest extends TestCase
 
     public function test_shop_in_signed_body_must_match_shop_header(): void
     {
-        // Webhook thật của shop A nhưng header bị đổi sang shop B → HMAC vẫn đúng, phải chặn bằng body
+        // Webhook thật của shop A nhưng header bị đổi sang shop B → HMAC vẫn đúng, phải chặn bằng body.
+        // Trả 200 (đã nhận) nhưng KHÔNG xử lý gì — không phải 4xx (xem controller bước 3b).
         $this->sendWebhook(
             'app/uninstalled',
             body: ['myshopify_domain' => self::SHOP],
             headers: ['X-Shopify-Shop-Domain' => 'victim.myshopify.com'],
-        )->assertStatus(400);
+        )->assertOk()->assertSee('Ignored');
 
         $this->assertDatabaseCount('webhook_receipts', 0);
         Bus::assertNothingDispatched();
+    }
+
+    public function test_shopify_sample_gdpr_payload_with_placeholder_shop_is_acknowledged(): void
+    {
+        // `shopify app webhook trigger` / bài kiểm tra review App Store: shop_domain là chuỗi mẫu
+        $this->sendWebhook(
+            'shop/redact',
+            body: ['shop_id' => 954889, 'shop_domain' => '{shop}.myshopify.com'],
+            headers: ['X-Shopify-Shop-Domain' => 'shop.myshopify.com'],
+        )->assertOk();
+
+        Bus::assertNothingDispatched();
+        $this->assertDatabaseCount('webhook_receipts', 0);
     }
 
     public function test_redelivered_webhook_returns_200_without_dispatching_again(): void

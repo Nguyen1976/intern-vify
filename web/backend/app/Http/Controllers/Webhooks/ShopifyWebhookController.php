@@ -22,7 +22,7 @@ use Throwable;
  *   topic không có trong allowlist        → 404
  *   topic trên URL ≠ header X-Shopify-Topic → 400
  *   thiếu X-Shopify-Webhook-Id / body hỏng → 400
- *   shop trong body ≠ header shop          → 400
+ *   shop trong body ≠ header shop          → 200 nhưng KHÔNG xử lý (bỏ qua, ghi log)
  *   webhook_id đã nhận rồi (Shopify gửi lại) → 200, không dispatch lại
  *   ghi sổ hoặc dispatch lỗi               → 500 (rollback cả hai → Shopify gửi lại sau)
  *   bình thường                            → 200
@@ -58,9 +58,21 @@ class ShopifyWebhookController extends Controller
         //     Body thì đã được ký → nếu body có tên shop, bắt buộc phải khớp header.
         //     (uninstalled/shop update: myshopify_domain; GDPR: shop_domain.
         //      Topic nào không có trường này thì bỏ qua bước kiểm tra.)
+        //     Lệch → trả 200 nhưng KHÔNG dispatch job (không phải 4xx): HMAC đúng nghĩa là chính Shopify gửi,
+        //     nên đây là payload mẫu/kiểm tra (CLI `webhook trigger` và bài kiểm tra tự động khi review
+        //     App Store dùng shop mẫu như "{shop}.myshopify.com") hoặc header bị đổi. Cả hai trường hợp:
+        //     không đụng dữ liệu nào, và trả 4xx chỉ khiến Shopify gửi lại vô ích / trượt review.
         $bodyShop = $payload->shop_domain ?? $payload->myshopify_domain ?? null;
         if ($bodyShop !== null && strcasecmp((string) $bodyShop, (string) $shopDomain) !== 0) {
-            return $this->reject($request, $topic, 400, 'Shop domain mismatch.', ['body_shop' => $bodyShop]);
+            Log::warning('shopify.webhook.ignored', [
+                'reason' => 'Shop domain mismatch.',
+                'topic' => $topic,
+                'shop' => $shopDomain,
+                'body_shop' => $bodyShop,
+                'webhook_id' => $webhookId,
+            ]);
+
+            return response('Ignored: shop mismatch.', 200);
         }
 
         // 4) Ghi sổ + dispatch trong CÙNG một transaction.
