@@ -21,9 +21,10 @@ Shopify app nhúng trong Shopify Admin:
     │   ├── index.html
     │   ├── vite.config.js    # proxy /api, /authenticate, /webhook sang Laravel
     │   └── src/              # pages/, components/, lib/
-    └── backend/              # Laravel API           (shopify.web.toml: role backend)
-        ├── app/  routes/  config/  database/  tests/
-        └── public/spa/       # bản build của frontend (production), không commit
+    ├── backend/              # Laravel API           (shopify.web.toml: role backend)
+    │   ├── app/  routes/  config/  database/  tests/
+    │   └── public/spa/       # bản build của frontend (production), không commit
+    └── worker/               # chỉ có shopify.web.toml (role background): chạy queue worker của backend
 ```
 
 Luồng request khi dev:
@@ -123,12 +124,23 @@ Nên để domain cá nhân trong file `shopify.app.local.toml` (đã có trong 
 
 ### Queue
 
-Webhook (ví dụ `app/uninstalled`) được xử lý qua queue (`QUEUE_CONNECTION=database`).
-Muốn xử lý webhook khi dev thì chạy thêm worker:
+Webhook được nhận ở `POST /webhooks/{topic}`, controller chỉ ghi nhận rồi đẩy job vào queue
+(`QUEUE_CONNECTION=database`, bảng `jobs`) và trả 200 ngay; job chạy trong worker.
+
+`npm run dev` **tự chạy worker** (`web/worker/shopify.web.toml`, role `background` → `php artisan queue:listen`),
+không cần mở thêm terminal. `queue:listen` nạp lại code cho mỗi job nên sửa job là có hiệu lực ngay.
+
+Job webhook tự thử lại tối đa 5 lần (chờ 10s → 1 phút → 5 phút → 15 phút), xem `app/Jobs/Concerns/RetriesWebhookJob.php`.
+Hết lượt vẫn lỗi thì job vào bảng `failed_jobs`:
 
 ```sh
-cd web/backend && php artisan queue:work
+cd web/backend
+php artisan queue:failed          # xem job lỗi
+php artisan queue:retry all       # chạy lại (hoặc queue:retry <id>)
 ```
+
+> Nếu worker không chạy, Shopify vẫn nhận 200 nên **không gửi lại**: job nằm chờ trong bảng `jobs`
+> cho tới khi có worker. Không mất, nhưng chưa được xử lý.
 
 ## Test
 
@@ -166,5 +178,23 @@ npm run build                                  # React -> web/backend/public/spa
 cd web/backend && composer install --no-dev && php artisan migrate --force
 ```
 
-Laravel phục vụ luôn bản build React tại `/`, nên chỉ cần một server. Chạy kèm `php artisan queue:work` (supervisor),
-và trỏ `application_url` cùng `redirect_urls` trong file toml về domain thật, sau đó chạy `shopify app deploy`.
+Laravel phục vụ luôn bản build React tại `/`, nên chỉ cần một server. Trỏ `application_url` cùng `redirect_urls`
+trong file toml về domain thật, sau đó chạy `shopify app deploy`.
+
+**Bắt buộc chạy queue worker** (webhook, GDPR đều xử lý trong worker). Dùng `queue:work` (nhanh hơn `listen`),
+giữ sống bằng supervisor, ví dụ `/etc/supervisor/conf.d/app-worker.conf`:
+
+```ini
+[program:app-worker]
+command=php /path/to/web/backend/artisan queue:work --sleep=3 --max-time=3600
+autostart=true
+autorestart=true
+numprocs=1
+stopwaitsecs=70
+redirect_stderr=true
+stdout_logfile=/path/to/web/backend/storage/logs/worker.log
+```
+
+- `queue:work` nạp code một lần → **sau mỗi lần deploy phải chạy `php artisan queue:restart`**, nếu không worker chạy code cũ.
+- `stopwaitsecs` lớn hơn `$timeout` của job (60s) để job đang chạy được làm xong trước khi worker tắt.
+- Theo dõi tồn đọng: `php artisan queue:monitor database:default --max=100` (cảnh báo khi hàng đợi > 100 job).

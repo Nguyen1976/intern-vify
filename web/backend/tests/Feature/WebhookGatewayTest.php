@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Jobs\AppUninstalledJob;
+use App\Jobs\Concerns\RetriesWebhookJob;
 use App\Webhooks\WebhookTopics;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -144,6 +145,8 @@ class WebhookGatewayTest extends TestCase
             $this->assertMatchesRegularExpression('#^[a-z_]+/[a-z_]+$#', $topic, "Topic sai định dạng: {$topic}");
             $this->assertTrue(class_exists($job), "Thiếu class job cho {$topic}: {$job}");
             $this->assertTrue(is_subclass_of($job, ShouldQueue::class), "{$job} phải implements ShouldQueue");
+            // Sau khi trả 200, Shopify không gửi lại nữa → job bắt buộc phải tự retry
+            $this->assertContains(RetriesWebhookJob::class, class_uses_recursive($job), "{$job} phải use RetriesWebhookJob");
         }
     }
 }

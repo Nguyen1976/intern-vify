@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Concerns\RetriesWebhookJob;
 use Osiset\ShopifyApp\Messaging\Jobs\AppUninstalledJob as BaseAppUninstalledJob;
 
 /**
@@ -10,4 +11,5 @@ use Osiset\ShopifyApp\Messaging\Jobs\AppUninstalledJob as BaseAppUninstalledJob;
  */
 class AppUninstalledJob extends BaseAppUninstalledJob
 {
+    use RetriesWebhookJob;
 }

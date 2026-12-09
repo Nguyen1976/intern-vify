@@ -1,0 +1,8 @@
+# Queue worker của Laravel — Shopify CLI chạy process này với role "background"
+# (không nhận HTTP, không có port; chỉ chạy song song với frontend + backend khi `npm run dev`).
+# Code nằm ở web/backend; thư mục này chỉ để CLI nhận ra thêm một process cần chạy.
+name = "worker"
+roles = ["background"]
+
+[commands]
+dev = "sh ../backend/bin/queue.sh"
