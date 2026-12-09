@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\ShopifyThrottledException;
 use App\Models\ShopProfile;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
@@ -86,6 +87,11 @@ class ShopProfileSyncService
     protected function fetchShop(User $shop): ?array
     {
         $response = $shop->api()->graph(self::QUERY);
+
+        // Hết điểm rate limit: ném exception riêng kèm số giây phải chờ (job sẽ release đúng chừng đó)
+        if ($throttled = ShopifyThrottledException::fromGraphBody($this->toArray($response['body'] ?? null))) {
+            throw $throttled;
+        }
 
         if (! empty($response['errors'])) {
             Log::error('Shopify shop query failed', [

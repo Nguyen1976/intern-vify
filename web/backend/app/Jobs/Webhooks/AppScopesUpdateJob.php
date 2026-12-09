@@ -30,7 +30,12 @@ class AppScopesUpdateJob extends WebhookJob
             return;
         }
 
-        $granted = $service->sync($shop)->access_scopes ?? [];
+        $profile = $this->releaseIfThrottled(fn () => $service->sync($shop));
+        if ($profile === null) {
+            return; // bị throttle → đã release, chạy lại sau
+        }
+
+        $granted = $profile->access_scopes ?? [];
         $missing = self::missingScopes($granted, self::requiredScopes());
 
         Log::info('shopify.scopes_update', [

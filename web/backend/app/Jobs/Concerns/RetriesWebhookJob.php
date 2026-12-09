@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Concerns;
 
+use App\Exceptions\ShopifyThrottledException;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -15,11 +16,19 @@ use Throwable;
  *
  * Backoff tăng dần: lỗi tạm thời (Shopify 429/5xx, mạng chập chờn) thường tự hết sau vài phút;
  * thử dồn dập chỉ làm 429 nặng hơn.
+ *
+ * Riêng khi bị Shopify THROTTLED: không coi là lỗi mà release() đúng số giây Shopify tính sẵn
+ * (xem releaseIfThrottled). Laravel vẫn đếm mỗi lần chạy lại là 1 "attempt", nên tách 2 giới hạn:
+ *   $tries         = tổng số lần chạy (kể cả các lần chạy lại vì throttle)
+ *   $maxExceptions = số lần LỖI THẬT tối đa → lỗi thật vẫn chỉ được 5 lần như trên
  */
 trait RetriesWebhookJob
 {
-    /** Tổng số lần chạy tối đa (kể cả lần đầu). */
-    public int $tries = 5;
+    /** Tổng số lần chạy tối đa (kể cả lần đầu và các lần release vì throttle). */
+    public int $tries = 10;
+
+    /** Số lần ném exception tối đa; tới ngưỡng này job vào failed_jobs dù $tries còn. */
+    public int $maxExceptions = 5;
 
     /**
      * Giây tối đa cho 1 lần chạy; quá thì worker giết job và tính là 1 lần lỗi.
@@ -32,6 +41,28 @@ trait RetriesWebhookJob
     public function backoff(): array
     {
         return [10, 60, 300, 900];
+    }
+
+    /**
+     * Chạy $work; nếu Shopify báo THROTTLED thì release job để chạy lại sau đúng số giây cần chờ
+     * (+ 0–3s ngẫu nhiên — "jitter" — để nhiều job bị throttle cùng lúc không quay lại cùng một giây).
+     *
+     * @return mixed kết quả của $work, hoặc null nếu đã release
+     */
+    protected function releaseIfThrottled(\Closure $work): mixed
+    {
+        try {
+            return $work();
+        } catch (ShopifyThrottledException $e) {
+            Log::notice('shopify.webhook.throttled', [
+                'job' => static::class,
+                'shop' => $this->domain ?? null,
+                'retry_after' => $e->retryAfter,
+            ]);
+            $this->release($e->retryAfter + random_int(0, 3));
+
+            return null;
+        }
     }
 
     /** Laravel gọi khi đã hết số lần thử. */
