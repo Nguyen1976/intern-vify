@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\VerifyStorefrontSessionToken;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,6 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
+
+        // Session token của UI extension phía Storefront (routes/api.php, nhóm /api/storefront)
+        $middleware->alias([
+            'verify.storefront' => VerifyStorefrontSessionToken::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
