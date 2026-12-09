@@ -4,6 +4,7 @@ namespace App\Jobs\Webhooks;
 
 use App\Models\User;
 use App\Services\ShopProfileSyncService;
+use App\Support\ShopCache;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -16,6 +17,10 @@ use Illuminate\Support\Facades\Log;
  *  - webhook có thể tới trễ / sai thứ tự → `current` có thể đã cũ.
  * Thay vào đó HỎI LẠI SHOPIFY (nguồn sự thật) bằng token của shop rồi lưu kết quả.
  * Kẻ giả mạo header nhiều nhất chỉ khiến app đồng bộ lại một shop — vô hại.
+ *
+ * Đồng bộ xong thì LUÔN làm mới cache của shop (US3: "cập nhật lại danh sách quyền ... và làm mới bộ nhớ đệm"):
+ * dữ liệu cache được lấy bằng bộ quyền cũ — bớt quyền thì không được phép phục vụ tiếp dữ liệu đó,
+ * thêm quyền thì cache cũ thiếu trường mới.
  */
 class AppScopesUpdateJob extends WebhookJob
 {
@@ -34,6 +39,8 @@ class AppScopesUpdateJob extends WebhookJob
         if ($profile === null) {
             return; // bị throttle → đã release, chạy lại sau
         }
+
+        ShopCache::flush($this->domain);
 
         $granted = $profile->access_scopes ?? [];
         $missing = self::missingScopes($granted, self::requiredScopes());

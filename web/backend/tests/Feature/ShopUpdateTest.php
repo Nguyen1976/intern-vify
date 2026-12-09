@@ -67,7 +67,16 @@ class ShopUpdateTest extends TestCase
         $this->runJob();
 
         $this->assertSame('Tên mới', ShopProfile::where('user_id', $this->shop->id)->value('name'));
-        $this->assertSame(['giá theo VND'], ShopCache::get(self::SHOP, 'products:first'), 'không đổi tiền tệ → giữ cache');
+    }
+
+    public function test_any_shop_update_refreshes_shop_cache(): void
+    {
+        // Chỉ đổi tên (tiền tệ giữ nguyên) vẫn phải làm mới cache — US3: "làm mới bộ nhớ đệm"
+        $this->shopifyReturns();
+
+        $this->runJob();
+
+        $this->assertNull(ShopCache::get(self::SHOP, 'products:first'));
     }
 
     public function test_currency_change_flushes_shop_cache(): void
