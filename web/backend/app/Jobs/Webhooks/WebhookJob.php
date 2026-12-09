@@ -25,10 +25,12 @@ abstract class WebhookJob implements ShouldQueue
     /**
      * @param  string  $domain  shop gửi webhook (header X-Shopify-Shop-Domain, đã đối chiếu với body)
      * @param  stdClass  $data  body JSON của webhook (đã được HMAC xác thực)
+     * @param  string|null  $webhookId  header X-Shopify-Webhook-Id (định danh duy nhất của lần gửi)
      */
     public function __construct(
         public string $domain,
         public stdClass $data,
+        public ?string $webhookId = null,
     ) {}
 
     /**

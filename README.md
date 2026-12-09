@@ -142,6 +142,21 @@ php artisan queue:retry all       # chạy lại (hoặc queue:retry <id>)
 > Nếu worker không chạy, Shopify vẫn nhận 200 nên **không gửi lại**: job nằm chờ trong bảng `jobs`
 > cho tới khi có worker. Không mất, nhưng chưa được xử lý.
 
+### Email (Mailpit)
+
+App gửi email (vd file xuất dữ liệu khách cho yêu cầu GDPR `customers/data_request`). Khi dev, mọi email được
+**Mailpit** bắt lại ở máy local — không gửi ra ngoài:
+
+```sh
+brew install mailpit
+brew services start mailpit        # SMTP 127.0.0.1:1025, giao diện http://localhost:8025
+```
+
+`.env` (đã có sẵn trong `.env.example`): `MAIL_MAILER=smtp`, `MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`.
+Không muốn cài Mailpit thì đặt `MAIL_MAILER=log` (email ghi vào `storage/logs/laravel.log`).
+
+> Đổi cấu hình mail trong `.env` thì phải **chạy lại `npm run dev`**: worker đã nạp biến môi trường lúc khởi động.
+
 ## Test
 
 ```sh
@@ -198,3 +213,7 @@ stdout_logfile=/path/to/web/backend/storage/logs/worker.log
 - `queue:work` nạp code một lần → **sau mỗi lần deploy phải chạy `php artisan queue:restart`**, nếu không worker chạy code cũ.
 - `stopwaitsecs` lớn hơn `$timeout` của job (60s) để job đang chạy được làm xong trước khi worker tắt.
 - Theo dõi tồn đọng: `php artisan queue:monitor database:default --max=100` (cảnh báo khi hàng đợi > 100 job).
+
+**Email thật:** đổi `MAIL_MAILER` sang SMTP hoặc dịch vụ email giao dịch (Amazon SES, Postmark, Resend, Mailgun…)
+và đặt `MAIL_FROM_ADDRESS` là địa chỉ thuộc domain của app (đã cấu hình SPF/DKIM), nếu không email dễ vào spam.
+Gmail SMTP (app password) chỉ dùng để thử, không dùng cho production.

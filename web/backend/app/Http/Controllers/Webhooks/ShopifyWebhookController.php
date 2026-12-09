@@ -79,7 +79,8 @@ class ShopifyWebhookController extends Controller
                     return true; // UNIQUE(webhook_id) chặn → đã nhận trước đó
                 }
 
-                $jobClass::dispatch($shopDomain, $payload);
+                // Tham số thứ 3 (webhook id) dùng cho sổ gdpr_requests; job không khai báo thì PHP bỏ qua
+                $jobClass::dispatch($shopDomain, $payload, $webhookId);
 
                 return false;
             });
