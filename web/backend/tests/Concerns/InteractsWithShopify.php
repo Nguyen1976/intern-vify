@@ -8,7 +8,9 @@ trait InteractsWithShopify
 {
     protected string $apiKey = 'test-api-key';
 
-    protected string $apiSecret = 'test-api-secret';
+    // php-jwt v7 bắt buộc khoá HS256 ≥ 32 byte. KHÔNG dùng tiền tố "shpss_" (định dạng secret thật của Shopify):
+    // GitHub push protection sẽ coi là lộ secret và chặn push.
+    protected string $apiSecret = 'test-api-secret-for-hs256-at-least-32-bytes';
 
     protected function setUpShopifyConfig(): void
     {
