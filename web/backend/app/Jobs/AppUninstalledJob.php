@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Jobs\Concerns\RetriesWebhookJob;
 use App\Models\ShopProfile;
 use App\Models\User;
+use App\Services\ShopInstallationChecker;
 use App\Support\ShopCache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -20,6 +21,7 @@ use Osiset\ShopifyApp\Messaging\Jobs\AppUninstalledJob as BaseAppUninstalledJob;
  * Khi merchant gỡ app, token của mình đã bị Shopify thu hồi → không gọi được API nữa.
  * Việc cần làm (CHỈ dọn quyền truy cập, CHƯA xoá dữ liệu — xoá là việc của shop/redact 48h sau):
  *
+ *   0. chặn sự kiện cũ: token hiện tại còn gọi được API → app đang cài (đã cài lại) → bỏ qua
  *   1. package: huỷ plan, xoá access token + refresh token, soft-delete shop     (parent::handle)
  *   2. xoá session Laravel của shop (nếu có)
  *   3. xoá cache của shop                                                         (ShopCache::flush)
@@ -41,6 +43,15 @@ class AppUninstalledJob extends BaseAppUninstalledJob
     ): bool {
         // Lưu domain dạng chuỗi trước: parent đổi $this->domain thành object ShopDomain.
         $domain = (string) $this->domain;
+
+        // 0) Chặn sự kiện CŨ: webhook gỡ app có thể tới muộn (Shopify retry tới 4h) SAU KHI shop đã cài lại.
+        //    Nếu token đang lưu vẫn gọi được API → app đang được cài → bỏ qua, KHÔNG xoá token mới.
+        $active = User::where('name', $domain)->first();
+        if ($active !== null && app(ShopInstallationChecker::class)->isInstalled($active)) {
+            Log::warning('shopify.app_uninstalled.stale_ignored', ['shop' => $domain]);
+
+            return true;
+        }
 
         // 1) Phần của package: token + plan + soft delete.
         parent::handle($shopCommand, $shopQuery, $cancelCurrentPlanAction);

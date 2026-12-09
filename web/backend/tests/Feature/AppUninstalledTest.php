@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Jobs\AppUninstalledJob;
 use App\Models\ShopProfile;
 use App\Models\User;
+use App\Services\ShopInstallationChecker;
 use App\Services\ShopProfileSyncService;
 use App\Support\ShopCache;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Mockery;
+use RuntimeException;
 use Tests\Concerns\InteractsWithShopify;
 use Tests\TestCase;
 
@@ -43,6 +45,18 @@ class AppUninstalledTest extends TestCase
             'id' => 'sess-1', 'user_id' => $this->shop->id, 'payload' => '', 'last_activity' => time(),
         ]);
         ShopCache::put(self::SHOP, 'products:first', ['cached'], 600);
+
+        // Mặc định: Shopify trả 401 cho token cũ = app thật sự đã bị gỡ (không gọi mạng thật trong test)
+        $this->fakeInstallationCheck(installed: false);
+    }
+
+    private function fakeInstallationCheck(?bool $installed, bool $networkError = false): void
+    {
+        $checker = Mockery::mock(ShopInstallationChecker::class);
+        $networkError
+            ? $checker->shouldReceive('isInstalled')->andThrow(new RuntimeException('HTTP 503'))
+            : $checker->shouldReceive('isInstalled')->andReturn($installed);
+        $this->app->instance(ShopInstallationChecker::class, $checker);
     }
 
     /** Gửi webhook thật qua cổng; phpunit dùng QUEUE_CONNECTION=sync nên job chạy ngay trong request. */
@@ -86,6 +100,34 @@ class AppUninstalledTest extends TestCase
         AppUninstalledJob::dispatchSync(self::SHOP, (object) ['myshopify_domain' => self::SHOP]);
 
         $this->assertEquals($first, ShopProfile::where('user_id', $this->shop->id)->value('uninstalled_at'));
+    }
+
+    public function test_late_uninstall_webhook_after_reinstall_is_ignored(): void
+    {
+        // Shop đã cài lại → token hiện tại gọi Shopify được (200) → webhook gỡ app là sự kiện CŨ
+        $this->fakeInstallationCheck(installed: true);
+
+        $this->sendUninstallWebhook()->assertOk();
+
+        $shop = User::find($this->shop->id);
+        $this->assertNotNull($shop, 'shop không được bị soft-delete');
+        $this->assertSame('shpat_test_access_token', $shop->password, 'token mới phải được giữ');
+        $this->assertNull(ShopProfile::where('user_id', $this->shop->id)->value('uninstalled_at'));
+        $this->assertSame(['cached'], ShopCache::get(self::SHOP, 'products:first'));
+    }
+
+    public function test_cannot_reach_shopify_fails_job_without_touching_data(): void
+    {
+        // Mạng lỗi / Shopify 5xx: chưa biết đã gỡ hay chưa → job lỗi (queue sẽ retry), KHÔNG xoá gì
+        $this->fakeInstallationCheck(null, networkError: true);
+
+        try {
+            AppUninstalledJob::dispatchSync(self::SHOP, (object) []);
+            $this->fail('job phải ném lỗi để queue thử lại');
+        } catch (RuntimeException) {
+        }
+
+        $this->assertSame('shpat_test_access_token', User::find($this->shop->id)->password);
     }
 
     public function test_unknown_shop_is_ignored(): void
