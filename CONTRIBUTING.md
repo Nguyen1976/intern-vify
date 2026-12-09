@@ -6,7 +6,7 @@ làm sai thì không push được hoặc không merge được.
 ## Tóm tắt
 
 ```
-main  ◄──── PR (chỉ từ dev, cần 1 approve) ──── dev ◄──── PR ──── feature/…, fix/…, chore/…
+main  ◄──── PR (chỉ từ dev) ──── dev ◄──── PR ──── feature/…, fix/…, chore/…
  (bản ổn định)                                  (nhánh phát triển chung)   (nhánh của bạn)
 ```
 
@@ -19,7 +19,7 @@ main  ◄──── PR (chỉ từ dev, cần 1 approve) ──── dev ◄�
 
 | Nhánh | Vai trò | Ai được đẩy code vào |
 |---|---|---|
-| `main` | Bản ổn định, sẵn sàng deploy | Chỉ qua PR **từ `dev`**, cần **1 approve** |
+| `main` | Bản ổn định, sẵn sàng deploy | Chỉ qua PR **từ `dev`** |
 | `dev` | Nhánh phát triển chung, nhánh mặc định của repo | Chỉ qua PR từ nhánh công việc |
 | `feature/*`, `fix/*`… | Nhánh của từng người, từng việc | Bạn push thoải mái |
 
@@ -85,7 +85,7 @@ Khi `dev` đã ổn định (test pass, đã kiểm tra trên dev store):
 gh pr create --base main --head dev --title "Release: <mô tả ngắn>"
 ```
 
-PR này cần **1 người approve** rồi mới merge được.
+PR không bắt buộc approve, nhưng check `branch-policy` phải pass và mọi thread review phải được resolve trước khi merge.
 
 ## Những gì bị chặn và chặn ở đâu
 
@@ -93,7 +93,6 @@ PR này cần **1 người approve** rồi mới merge được.
 |---|---|
 | `git push` lên `main` | Git hook ở máy (`.githooks/pre-push`) **và** ruleset trên GitHub |
 | Merge vào `main` mà không qua PR | Ruleset `protect-main` |
-| Merge PR vào `main` chưa có approve | Ruleset `protect-main` |
 | PR vào `main` từ nhánh khác `dev` | GitHub Action `Branch policy` (check bắt buộc) |
 | PR vào `dev` từ nhánh đặt sai tên | GitHub Action `Branch policy` (check bắt buộc) |
 | Push thẳng lên `dev` | Ruleset `protect-dev` |
