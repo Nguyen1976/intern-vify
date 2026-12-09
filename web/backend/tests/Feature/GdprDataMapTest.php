@@ -37,11 +37,9 @@ class GdprDataMapTest extends TestCase
     public function test_declared_handlers_exist(): void
     {
         $sourceNames = array_map(fn (CustomerDataSource $s) => $s->name(), app(DataSourceRegistry::class)->all());
-        $pending = ['queue_payloads']; // nguồn sẽ thêm ở bước 11
-
         foreach (config('gdpr.tables') as $table => $handler) {
             if ($handler !== null) {
-                $this->assertContains($handler, [...$sourceNames, ...$pending], "Bảng {$table} trỏ tới nguồn không tồn tại: {$handler}");
+                $this->assertContains($handler, $sourceNames, "Bảng {$table} trỏ tới nguồn không tồn tại: {$handler}");
             }
         }
     }

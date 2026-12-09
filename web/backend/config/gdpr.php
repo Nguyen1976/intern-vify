@@ -5,8 +5,9 @@
 |
 | Bản đồ dữ liệu hiện tại (2026-12):
 |   - Dữ liệu CHỦ SHOP: shop_profiles, app_subscriptions, users/charges, sessions, cache, webhook_receipts
-|   - Dữ liệu KHÁCH HÀNG của shop: app CHƯA LƯU ở đâu (chỉ xuất hiện tạm trong payload hàng đợi của chính
-|     các webhook GDPR). Thêm tính năng lưu dữ liệu khách → thêm nguồn vào đây.
+|   - Dữ liệu KHÁCH HÀNG của shop: app CHƯA LƯU trong bảng nghiệp vụ nào; chỉ xuất hiện trong payload
+|     webhook GDPR (tạm trong `jobs`, có thể nằm lại trong `failed_jobs`). Thêm tính năng lưu dữ liệu
+|     khách → thêm nguồn vào đây.
 |
 | Thứ tự có ý nghĩa: shop_record (xoá bản ghi shop) phải ĐỨNG CUỐI.
 */
@@ -18,6 +19,7 @@ return [
         App\Gdpr\Sources\WebhookReceiptSource::class,
         App\Gdpr\Sources\SessionSource::class,
         App\Gdpr\Sources\ShopCacheSource::class,
+        App\Gdpr\Sources\QueuePayloadSource::class,
         App\Gdpr\Sources\ShopRecordSource::class,
     ],
 
@@ -36,8 +38,8 @@ return [
         'sessions' => 'sessions',
         'cache' => 'cache',
         'gdpr_requests' => null,          // sổ theo dõi GDPR: chỉ id, cố ý giữ lại làm bằng chứng đã xử lý
-        'jobs' => 'queue_payloads',       // payload webhook GDPR chứa email/SĐT khách — xử lý ở bước 11
-        'failed_jobs' => 'queue_payloads',
+        'jobs' => null,                   // job đang chờ/chạy: tự bị xoá khi chạy xong (payload chỉ tồn tại tạm thời)
+        'failed_jobs' => 'queue_payloads', // job lỗi nằm lại vĩnh viễn cùng payload (có email/SĐT khách) → phải xoá
         'job_batches' => null,            // chỉ đếm số job, không có payload
         'cache_locks' => null,            // khoá tạm, không có dữ liệu
         'plans' => null,                  // danh mục gói giá của app, không gắn shop
