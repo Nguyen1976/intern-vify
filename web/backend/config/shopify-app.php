@@ -424,10 +424,9 @@ return [
     |
     */
     'app_legacy_supports' => [
-        'after_authenticate_job' => [
-            'job'    => \App\Jobs\SyncShopProfileJob::class,
-            'inline' => true,   // chạy ngay, không cần queue worker
-        ],
+        // Cờ bật/tắt tính năng (package đọc bằng Util::hasAppLegacySupport → bool), KHÔNG phải chỗ khai báo job.
+        // Job chạy sau khi xác thực khai báo duy nhất ở 'after_authenticate_job' bên dưới.
+        'after_authenticate_job' => true,
     ],
 
     /*

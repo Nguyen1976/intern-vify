@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Models\User;
 use App\Support\ShopCache;
 use Tests\TestCase;
 
@@ -65,5 +66,50 @@ class ShopCacheTest extends TestCase
         ShopCache::put('SHOP-A.myshopify.com', 'plan', 'pro', 60);
 
         $this->assertSame('pro', ShopCache::get(self::A, 'plan'));
+    }
+
+    // ---- US1: chỉ cache dữ liệu thuần, không cache object kết nối ----------------------------
+
+    public function test_plain_data_is_accepted(): void
+    {
+        $value = ['nodes' => [['id' => 'gid://shopify/Product/1', 'price' => 1.5, 'active' => true, 'tag' => null]], 'count' => 1];
+        ShopCache::put(self::A, 'plain', $value, 60);
+
+        $this->assertSame($value, ShopCache::get(self::A, 'plain'));
+    }
+
+    public function test_put_rejects_objects(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('stdClass');
+
+        ShopCache::put(self::A, 'shop', new \stdClass, 60);
+    }
+
+    public function test_put_rejects_objects_nested_in_arrays(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('"shop[data][user]"');
+
+        ShopCache::put(self::A, 'shop', ['data' => ['user' => new User]], 60);
+    }
+
+    public function test_remember_rejects_objects_and_caches_nothing(): void
+    {
+        try {
+            ShopCache::remember(self::A, 'client', 60, fn () => new \ArrayObject(['token' => 'x']));
+            $this->fail('Phải ném InvalidArgumentException');
+        } catch (\InvalidArgumentException) {
+            // ok
+        }
+
+        $this->assertNull(ShopCache::get(self::A, 'client'));
+    }
+
+    public function test_closures_are_rejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        ShopCache::put(self::A, 'fn', ['cb' => fn () => 1], 60);
     }
 }
