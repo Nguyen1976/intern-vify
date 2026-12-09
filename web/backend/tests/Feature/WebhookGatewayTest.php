@@ -138,6 +138,29 @@ class WebhookGatewayTest extends TestCase
         $this->assertDatabaseCount('webhook_receipts', 0);
     }
 
+    public function test_toml_subscriptions_match_allowlist(): void
+    {
+        // shopify.app.toml (gốc repo) và WebhookTopics::MAP phải khớp 1-1:
+        // - topic có trong toml mà thiếu trong MAP → Shopify gửi tới, mình trả 404 → retry, có thể bị xoá subscription
+        // - topic có trong MAP mà thiếu trong toml → Shopify không bao giờ gửi, code chết
+        $toml = file_get_contents(base_path('../../shopify.app.toml'));
+
+        preg_match_all(
+            '/(?:compliance_topics|topics)\s*=\s*\[\s*"([^"]+)"\s*\]\s*\n\s*uri\s*=\s*"([^"]+)"/',
+            $toml,
+            $matches,
+            PREG_SET_ORDER,
+        );
+
+        $declared = [];
+        foreach ($matches as [, $topic, $uri]) {
+            $this->assertSame("/webhooks/{$topic}", $uri, "uri của {$topic} phải là /webhooks/{$topic}");
+            $declared[] = $topic;
+        }
+
+        $this->assertEqualsCanonicalizing(array_keys(WebhookTopics::MAP), $declared);
+    }
+
     public function test_every_allowlisted_topic_maps_to_an_existing_queued_job(): void
     {
         // Bắt lỗi "thêm topic vào MAP nhưng quên tạo class" ngay khi chạy test, không đợi webhook thật tới

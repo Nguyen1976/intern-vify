@@ -34,13 +34,13 @@ class ShopifyWebhookController extends Controller
         // 1) Allowlist: chỉ topic mình khai báo mới có job xử lý.
         $jobClass = WebhookTopics::jobFor($topic);
         if ($jobClass === null) {
-            return response('Unknown webhook topic.', 404);
+            return $this->reject($request, $topic, 404, 'Unknown webhook topic.');
         }
 
         // 2) URL và header phải nói cùng một topic. Chống việc dùng route của topic này
         //    để gửi payload của topic khác (HMAC chỉ ký phần body, KHÔNG ký URL).
         if ($request->header('X-Shopify-Topic') !== $topic) {
-            return response('Topic mismatch.', 400);
+            return $this->reject($request, $topic, 400, 'Topic mismatch.');
         }
 
         // 3) Header + body bắt buộc.
@@ -50,7 +50,7 @@ class ShopifyWebhookController extends Controller
         $payload = json_decode($request->getContent());
 
         if (! $webhookId || ! $payload instanceof \stdClass) {
-            return response('Missing webhook id or invalid payload.', 400);
+            return $this->reject($request, $topic, 400, 'Missing webhook id or invalid payload.');
         }
 
         // 3b) Header shop KHÔNG được HMAC ký (app dùng 1 secret chung cho mọi shop),
@@ -60,7 +60,7 @@ class ShopifyWebhookController extends Controller
         //      Topic nào không có trường này thì bỏ qua bước kiểm tra.)
         $bodyShop = $payload->shop_domain ?? $payload->myshopify_domain ?? null;
         if ($bodyShop !== null && strcasecmp((string) $bodyShop, (string) $shopDomain) !== 0) {
-            return response('Shop domain mismatch.', 400);
+            return $this->reject($request, $topic, 400, 'Shop domain mismatch.', ['body_shop' => $bodyShop]);
         }
 
         // 4) Ghi sổ + dispatch trong CÙNG một transaction.
@@ -99,5 +99,24 @@ class ShopifyWebhookController extends Controller
 
         // Trả 200 cả khi trùng: Shopify chỉ cần biết "đã nhận", nếu trả lỗi nó sẽ gửi lại mãi.
         return response($isDuplicate ? 'Duplicate, ignored.' : 'Queued.', 200);
+    }
+
+    /**
+     * Từ chối webhook + ghi log warning. Không có log thì một webhook bị 4xx biến mất không dấu vết:
+     * Shopify retry rồi bỏ cuộc, phía mình không ai biết vì sao.
+     * Chỉ log header định danh, KHÔNG log body (có thể chứa dữ liệu cá nhân của khách — GDPR).
+     */
+    private function reject(Request $request, string $topic, int $status, string $reason, array $extra = []): Response
+    {
+        Log::warning('shopify.webhook.rejected', [
+            'status' => $status,
+            'reason' => $reason,
+            'topic' => $topic,
+            'header_topic' => $request->header('X-Shopify-Topic'),
+            'shop' => $request->header('X-Shopify-Shop-Domain'),
+            'webhook_id' => $request->header('X-Shopify-Webhook-Id'),
+        ] + $extra);
+
+        return response($reason, $status);
     }
 }

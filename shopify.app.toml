@@ -19,9 +19,38 @@ redirect_urls = [
 [webhooks]
 api_version = "2026-10"
 
+  # Mỗi topic một uri riêng: /webhooks/<topic> — khớp WebhookTopics::MAP ở backend.
+  # Thêm/bớt topic ở đây thì phải thêm/bớt cả trong MAP (và ngược lại).
+
+  # --- Vòng đời app / shop ---
   [[webhooks.subscriptions]]
   topics = [ "app/uninstalled" ]
   uri = "/webhooks/app/uninstalled"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/scopes_update" ]
+  uri = "/webhooks/app/scopes_update"
+
+  [[webhooks.subscriptions]]
+  topics = [ "shop/update" ]
+  uri = "/webhooks/shop/update"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app_subscriptions/update" ]
+  uri = "/webhooks/app_subscriptions/update"
+
+  # --- GDPR (bắt buộc để lên App Store; Shopify gửi, merchant không tự tắt được) ---
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "customers/data_request" ]
+  uri = "/webhooks/customers/data_request"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "customers/redact" ]
+  uri = "/webhooks/customers/redact"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "shop/redact" ]
+  uri = "/webhooks/shop/redact"
 
 [pos]
 embedded = false

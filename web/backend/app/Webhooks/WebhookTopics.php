@@ -3,6 +3,12 @@
 namespace App\Webhooks;
 
 use App\Jobs\AppUninstalledJob;
+use App\Jobs\Webhooks\AppScopesUpdateJob;
+use App\Jobs\Webhooks\AppSubscriptionsUpdateJob;
+use App\Jobs\Webhooks\CustomersDataRequestJob;
+use App\Jobs\Webhooks\CustomersRedactJob;
+use App\Jobs\Webhooks\ShopRedactJob;
+use App\Jobs\Webhooks\ShopUpdateJob;
 
 /**
  * Danh sách webhook topic mà app CHẤP NHẬN (allowlist) và job xử lý tương ứng.
@@ -21,7 +27,16 @@ final class WebhookTopics
 {
     /** @var array<string, class-string> topic => job xử lý */
     public const MAP = [
+        // Vòng đời app / shop
         'app/uninstalled' => AppUninstalledJob::class,
+        'app/scopes_update' => AppScopesUpdateJob::class,
+        'shop/update' => ShopUpdateJob::class,
+        'app_subscriptions/update' => AppSubscriptionsUpdateJob::class,
+
+        // GDPR (compliance_topics trong toml) — bắt buộc để lên App Store
+        'customers/data_request' => CustomersDataRequestJob::class,
+        'customers/redact' => CustomersRedactJob::class,
+        'shop/redact' => ShopRedactJob::class,
     ];
 
     /** Job xử lý topic, hoặc null nếu app không nhận topic này. */
