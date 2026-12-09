@@ -21,7 +21,7 @@ api_version = "2026-10"
 
   [[webhooks.subscriptions]]
   topics = [ "app/uninstalled" ]
-  uri = "/webhook/app-uninstalled"
+  uri = "/webhooks/app/uninstalled"
 
 [pos]
 embedded = false

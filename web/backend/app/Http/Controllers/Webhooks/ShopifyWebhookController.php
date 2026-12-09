@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Http\Controllers\Webhooks;
+
+use App\Http\Controllers\Controller;
+use App\Webhooks\WebhookTopics;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
+
+/**
+ * Cổng nhận MỌI webhook Shopify: POST /webhooks/{topic}  (vd /webhooks/app/uninstalled)
+ *
+ * Trước khi vào đây, middleware `auth.webhook` đã kiểm HMAC (sai → 401),
+ * nên tới được hàm này nghĩa là request chắc chắn do Shopify gửi.
+ *
+ * Nhiệm vụ của controller CHỈ là: kiểm tra → ghi sổ chống trùng → đẩy job vào queue → trả 200.
+ * Không xử lý nghiệp vụ ở đây, vì Shopify chỉ chờ tối đa 5 giây.
+ *
+ *   topic không có trong allowlist        → 404
+ *   topic trên URL ≠ header X-Shopify-Topic → 400
+ *   thiếu X-Shopify-Webhook-Id / body hỏng → 400
+ *   shop trong body ≠ header shop          → 400
+ *   webhook_id đã nhận rồi (Shopify gửi lại) → 200, không dispatch lại
+ *   ghi sổ hoặc dispatch lỗi               → 500 (rollback cả hai → Shopify gửi lại sau)
+ *   bình thường                            → 200
+ */
+class ShopifyWebhookController extends Controller
+{
+    public function __invoke(Request $request, string $topic): Response
+    {
+        // 1) Allowlist: chỉ topic mình khai báo mới có job xử lý.
+        $jobClass = WebhookTopics::jobFor($topic);
+        if ($jobClass === null) {
+            return response('Unknown webhook topic.', 404);
+        }
+
+        // 2) URL và header phải nói cùng một topic. Chống việc dùng route của topic này
+        //    để gửi payload của topic khác (HMAC chỉ ký phần body, KHÔNG ký URL).
+        if ($request->header('X-Shopify-Topic') !== $topic) {
+            return response('Topic mismatch.', 400);
+        }
+
+        // 3) Header + body bắt buộc.
+        $webhookId = $request->header('X-Shopify-Webhook-Id');
+        $shopDomain = $request->header('X-Shopify-Shop-Domain'); // auth.webhook đã đảm bảo có
+        // Job của package nhận stdClass (object), nên decode KHÔNG truyền true.
+        $payload = json_decode($request->getContent());
+
+        if (! $webhookId || ! $payload instanceof \stdClass) {
+            return response('Missing webhook id or invalid payload.', 400);
+        }
+
+        // 3b) Header shop KHÔNG được HMAC ký (app dùng 1 secret chung cho mọi shop),
+        //     nên có thể bị đổi để "chĩa" 1 webhook thật sang shop khác.
+        //     Body thì đã được ký → nếu body có tên shop, bắt buộc phải khớp header.
+        //     (uninstalled/shop update: myshopify_domain; GDPR: shop_domain.
+        //      Topic nào không có trường này thì bỏ qua bước kiểm tra.)
+        $bodyShop = $payload->shop_domain ?? $payload->myshopify_domain ?? null;
+        if ($bodyShop !== null && strcasecmp((string) $bodyShop, (string) $shopDomain) !== 0) {
+            return response('Shop domain mismatch.', 400);
+        }
+
+        // 4) Ghi sổ + dispatch trong CÙNG một transaction.
+        //    QUEUE_CONNECTION=database → dispatch = INSERT vào bảng `jobs` của cùng Postgres,
+        //    nên cả hai cùng commit hoặc cùng rollback (bảng `jobs` đóng vai outbox).
+        //    Lưu ý: điều này chỉ đúng khi queue connection có after_commit=false.
+        try {
+            $isDuplicate = DB::transaction(function () use ($webhookId, $topic, $shopDomain, $jobClass, $payload) {
+                $inserted = DB::table('webhook_receipts')->insertOrIgnore([
+                    'webhook_id' => $webhookId,
+                    'topic' => $topic,
+                    'shop_domain' => $shopDomain,
+                ]);
+
+                if ($inserted === 0) {
+                    return true; // UNIQUE(webhook_id) chặn → đã nhận trước đó
+                }
+
+                $jobClass::dispatch($shopDomain, $payload);
+
+                return false;
+            });
+        } catch (Throwable $e) {
+            // Rollback rồi: không có receipt, không có job → lần Shopify retry sẽ xử lý lại bình thường.
+            report($e);
+
+            return response('Webhook could not be queued.', 500);
+        }
+
+        Log::info('shopify.webhook', [
+            'topic' => $topic,
+            'shop' => $shopDomain,
+            'webhook_id' => $webhookId,
+            'duplicate' => $isDuplicate,
+        ]);
+
+        // Trả 200 cả khi trùng: Shopify chỉ cần biết "đã nhận", nếu trả lỗi nó sẽ gửi lại mãi.
+        return response($isDuplicate ? 'Duplicate, ignored.' : 'Queued.', 200);
+    }
+}

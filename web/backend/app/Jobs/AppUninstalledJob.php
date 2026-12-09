@@ -5,7 +5,8 @@ namespace App\Jobs;
 use Osiset\ShopifyApp\Messaging\Jobs\AppUninstalledJob as BaseAppUninstalledJob;
 
 /**
- * Nhận webhook app/uninstalled (route /webhook/app-uninstalled của package).
+ * Xử lý webhook app/uninstalled — được ShopifyWebhookController dispatch từ POST /webhooks/app/uninstalled
+ * (map trong App\Webhooks\WebhookTopics).
  */
 class AppUninstalledJob extends BaseAppUninstalledJob
 {
