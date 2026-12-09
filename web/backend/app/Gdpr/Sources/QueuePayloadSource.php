@@ -79,13 +79,23 @@ class QueuePayloadSource implements CustomerDataSource
         return (fn () => [(string) $this->domain, is_object($this->data) ? $this->data : null])->call($job);
     }
 
-    /** Lấy object job từ payload hàng đợi; payload hỏng/không đọc được thì null. */
+    /**
+     * Lấy object job từ payload hàng đợi; payload hỏng/không đọc được thì null.
+     * Giống cách Laravel đọc (CallQueuedHandler::getCommand): chuỗi bắt đầu "O:" là bản thường,
+     * còn lại là bản mã hoá (job ShouldBeEncrypted) → giải mã bằng APP_KEY rồi mới unserialize.
+     */
     private function commandOf(string $payload): ?object
     {
         try {
             $command = json_decode($payload, true)['data']['command'] ?? null;
 
-            return is_string($command) ? unserialize($command, ['allowed_classes' => true]) : null;
+            if (! is_string($command)) {
+                return null;
+            }
+
+            $serialized = str_starts_with($command, 'O:') ? $command : app('encrypter')->decrypt($command);
+
+            return unserialize($serialized, ['allowed_classes' => true]);
         } catch (Throwable) {
             return null;
         }

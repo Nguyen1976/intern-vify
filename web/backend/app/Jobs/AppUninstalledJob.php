@@ -7,6 +7,7 @@ use App\Models\ShopProfile;
 use App\Models\User;
 use App\Services\ShopInstallationChecker;
 use App\Support\ShopCache;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Osiset\ShopifyApp\Actions\CancelCurrentPlan;
@@ -30,9 +31,11 @@ use Osiset\ShopifyApp\Messaging\Jobs\AppUninstalledJob as BaseAppUninstalledJob;
  * Idempotent (chạy lại an toàn): job có thể chạy 2 lần (retry). Lần 2 parent không tìm thấy shop
  * (đã soft-delete) nên bỏ qua; bước 2–4 tự tìm cả shop đã soft-delete và chạy lại vô hại.
  *
+ * ShouldBeEncrypted: payload (có email chủ shop) được mã hoá trong bảng jobs/failed_jobs.
+ *
  * Cài lại app: package restore shop (InstallShop) + SyncShopProfileJob đặt uninstalled_at = null.
  */
-class AppUninstalledJob extends BaseAppUninstalledJob
+class AppUninstalledJob extends BaseAppUninstalledJob implements ShouldBeEncrypted
 {
     use RetriesWebhookJob;
 

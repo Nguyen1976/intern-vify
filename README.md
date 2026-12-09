@@ -24,7 +24,8 @@ Shopify app nhúng trong Shopify Admin:
     ├── backend/              # Laravel API           (shopify.web.toml: role backend)
     │   ├── app/  routes/  config/  database/  tests/
     │   └── public/spa/       # bản build của frontend (production), không commit
-    └── worker/               # chỉ có shopify.web.toml (role background): chạy queue worker của backend
+    ├── worker/               # chỉ có shopify.web.toml (role background): chạy queue worker của backend
+    └── scheduler/            # chỉ có shopify.web.toml (role background): chạy lệnh định kỳ (schedule:work)
 ```
 
 Luồng request khi dev:
@@ -142,6 +143,19 @@ php artisan queue:retry all       # chạy lại (hoặc queue:retry <id>)
 > Nếu worker không chạy, Shopify vẫn nhận 200 nên **không gửi lại**: job nằm chờ trong bảng `jobs`
 > cho tới khi có worker. Không mất, nhưng chưa được xử lý.
 
+### Lệnh định kỳ (scheduler)
+
+`npm run dev` cũng tự chạy scheduler (`web/scheduler/shopify.web.toml` → `php artisan schedule:work`).
+Danh sách lệnh nằm trong `web/backend/routes/console.php`; xem bằng `php artisan schedule:list`:
+
+| Lệnh | Khi nào | Để làm gì |
+|---|---|---|
+| `gdpr:purge-uninstalled --days=30` | 02:00 hằng ngày | Xoá dữ liệu shop đã gỡ app quá 30 ngày (dự phòng nếu webhook `shop/redact` không tới / lỗi) |
+| `gdpr:check-overdue` | 08:00 hằng ngày | Cảnh báo (log ERROR/WARNING) yêu cầu GDPR chưa xong sắp/đã quá hạn 30 ngày |
+| `queue:prune-failed --hours=720` | 00:00 hằng ngày | Không giữ job lỗi (và payload của nó) quá 30 ngày |
+
+Chạy tay: `php artisan gdpr:purge-uninstalled --dry-run` (chỉ liệt kê), `php artisan gdpr:check-overdue`.
+
 ### Email (Mailpit)
 
 App gửi email (vd file xuất dữ liệu khách cho yêu cầu GDPR `customers/data_request`). Khi dev, mọi email được
@@ -213,6 +227,15 @@ stdout_logfile=/path/to/web/backend/storage/logs/worker.log
 - `queue:work` nạp code một lần → **sau mỗi lần deploy phải chạy `php artisan queue:restart`**, nếu không worker chạy code cũ.
 - `stopwaitsecs` lớn hơn `$timeout` của job (60s) để job đang chạy được làm xong trước khi worker tắt.
 - Theo dõi tồn đọng: `php artisan queue:monitor database:default --max=100` (cảnh báo khi hàng đợi > 100 job).
+
+**Bắt buộc chạy scheduler** (lưới an toàn GDPR, canh hạn 30 ngày, dọn `failed_jobs`) — thêm cron mỗi phút:
+
+```cron
+* * * * * cd /path/to/web/backend && php artisan schedule:run >> /dev/null 2>&1
+```
+
+**Không đổi `APP_KEY`** khi đã chạy production: payload job webhook được mã hoá bằng khoá này
+(`ShouldBeEncrypted`); đổi khoá thì các job đang chờ / job lỗi không giải mã được nữa.
 
 **Email thật:** đổi `MAIL_MAILER` sang SMTP hoặc dịch vụ email giao dịch (Amazon SES, Postmark, Resend, Mailgun…)
 và đặt `MAIL_FROM_ADDRESS` là địa chỉ thuộc domain của app (đã cấu hình SPF/DKIM), nếu không email dễ vào spam.

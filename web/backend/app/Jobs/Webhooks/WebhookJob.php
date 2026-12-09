@@ -4,6 +4,7 @@ namespace App\Jobs\Webhooks;
 
 use App\Jobs\Concerns\RetriesWebhookJob;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -17,8 +18,11 @@ use stdClass;
  * gọi được mọi job theo cùng một kiểu: $jobClass::dispatch($shopDomain, $payload).
  *
  * Lớp con chỉ cần viết handle().
+ *
+ * ShouldBeEncrypted: payload trong bảng `jobs` / `failed_jobs` được mã hoá bằng APP_KEY — payload webhook
+ * có thể chứa email/SĐT khách (GDPR) hay email chủ shop; ai mở DB ra cũng không đọc được.
  */
-abstract class WebhookJob implements ShouldQueue
+abstract class WebhookJob implements ShouldBeEncrypted, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, RetriesWebhookJob;
 
