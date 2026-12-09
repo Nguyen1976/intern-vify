@@ -216,8 +216,8 @@ Shopify gửi mọi webhook tới **một cổng**: `POST /webhooks/{topic}` (`r
 | Topic | Job | Việc |
 |---|---|---|
 | `app/uninstalled` | `AppUninstalledJob` | Xoá token, session, cache; đánh dấu `shop_profiles.uninstalled_at`; **giữ** dữ liệu. Bỏ qua nếu token vẫn dùng được (sự kiện cũ tới sau khi đã cài lại) |
-| `app/scopes_update` | `AppScopesUpdateJob` | Hỏi lại Shopify quyền đang cấp → `shop_profiles.access_scopes`; cảnh báo thiếu quyền |
-| `shop/update` | `ShopUpdateJob` | Đồng bộ lại hồ sơ qua GraphQL; đổi tiền tệ thì xoá cache shop |
+| `app/scopes_update` | `AppScopesUpdateJob` | Hỏi lại Shopify quyền đang cấp → `shop_profiles.access_scopes`; làm mới cache shop; cảnh báo thiếu quyền |
+| `shop/update` | `ShopUpdateJob` | Đồng bộ lại hồ sơ qua GraphQL; làm mới cache shop |
 | `app_subscriptions/update` | `AppSubscriptionsUpdateJob` | Lưu trạng thái gói (`app_subscriptions`), bỏ sự kiện cũ theo `updated_at` |
 | `customers/data_request` | `CustomersDataRequestJob` | Xuất JSON dữ liệu khách, email cho chủ shop (email liên hệ) |
 | `customers/redact` | `CustomersRedactJob` | Xoá dữ liệu của khách đó trong shop đó |

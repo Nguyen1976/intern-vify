@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Exceptions\ShopifyThrottledException;
 use App\Jobs\Webhooks\AppScopesUpdateJob;
 use App\Models\ShopProfile;
 use App\Models\User;
 use App\Services\ShopProfileSyncService;
+use App\Support\ShopCache;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Mockery;
@@ -62,6 +65,32 @@ class AppScopesUpdateTest extends TestCase
             ['read_products', 'write_orders'],
             ShopProfile::where('user_id', $this->shop->id)->value('access_scopes'),
         );
+    }
+
+    public function test_scopes_update_refreshes_shop_cache(): void
+    {
+        // Dữ liệu cache lấy bằng bộ quyền cũ → phải bỏ sau khi quyền đổi
+        ShopCache::put(self::SHOP, 'products:first', ['dữ liệu lấy bằng quyền cũ'], 600);
+        $this->shopifyGrants(['read_products', 'write_orders']);
+
+        $this->runJob();
+
+        $this->assertNull(ShopCache::get(self::SHOP, 'products:first'));
+    }
+
+    public function test_throttled_scopes_update_keeps_cache_until_retry(): void
+    {
+        ShopCache::put(self::SHOP, 'products:first', ['cũ'], 600);
+        $service = Mockery::mock(ShopProfileSyncService::class);
+        $service->shouldReceive('sync')->andThrow(new ShopifyThrottledException(2));
+        $this->app->instance(ShopProfileSyncService::class, $service);
+
+        $job = new AppScopesUpdateJob(self::SHOP, (object) ['previous' => [], 'current' => []]);
+        $job->setJob($queued = Mockery::mock(Job::class)->shouldIgnoreMissing());
+        $queued->shouldReceive('release')->once();
+        $job->handle($service);
+
+        $this->assertSame(['cũ'], ShopCache::get(self::SHOP, 'products:first'), 'chưa đồng bộ được thì chưa flush');
     }
 
     public function test_warns_when_required_scope_is_missing(): void
