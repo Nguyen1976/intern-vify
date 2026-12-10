@@ -65,7 +65,7 @@ class Entitlements
 
         if ($reservation === null) {
             throw PlanLimitExceeded::quota(
-                $plan, $limit, $amount, $this->meter->used($shop, $limit), $this->meter->period()['end'],
+                $plan, $limit, $amount, $this->meter->used($shop, $limit), $this->meter->period($shop)['end'],
             );
         }
 
@@ -98,7 +98,7 @@ class Entitlements
 
         $max = $this->limit($shop, $limit);
         $used = $this->meter->used($shop, $limit);
-        $period = $this->meter->period();
+        $period = $this->meter->period($shop);
         $percent = $max === null ? null : ($max === 0 ? 100 : (int) floor($used * 100 / $max));
 
         return [

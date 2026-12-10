@@ -46,7 +46,7 @@ class SetShopPlan extends Command
 
         if (! config('plans.allow_manual_override')) {
             $this->error('Đặt gói bằng tay bị tắt ở môi trường này (PLANS_ALLOW_MANUAL_OVERRIDE=false).');
-            $this->line('Ở production, gói chỉ được đổi qua Shopify App Pricing.');
+            $this->line('Ở production, gói chỉ được đổi qua Shopify (chủ shop duyệt charge).');
 
             return self::FAILURE;
         }
@@ -63,6 +63,7 @@ class SetShopPlan extends Command
 
         $this->info("{$shop->name}: {$before->label()} → {$plan->label()}");
         $this->showCurrent($shop, $plans);
+        $this->line('Gói đặt tay được giữ (đồng bộ Shopify bỏ qua) cho tới khi chạy: php artisan plan:sync '.$shop->name);
 
         return self::SUCCESS;
     }

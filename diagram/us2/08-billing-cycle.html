@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>US2 · Đếm lượt theo chu kỳ thanh toán</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5; --color-ink: #2d3142; --color-muted: #4f5d75; --color-soft: #7a8399;
+      --color-accent: #eb6c36; --color-link: #2e5aa8; --color-rule: rgba(45,49,66,0.12);
+      --font-sans: 'Geist', 'Noto Sans', system-ui, sans-serif;
+      --font-prose: 'Noto Sans', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); padding: 3rem 2rem; }
+    .frame { max-width: 1100px; margin: 0 auto; }
+    nav { font-family: var(--font-mono); font-size: 0.7rem; color: var(--color-soft); margin-bottom: 2rem; line-height: 1.8; }
+    nav a { color: var(--color-muted); text-decoration: none; padding: 0 0.15rem; }
+    nav a.cur { color: var(--color-accent); border-bottom: 1px solid var(--color-accent); }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 0.75rem; }
+    .intro { font-family: var(--font-prose); font-size: 0.92rem; color: var(--color-muted); max-width: 760px; line-height: 1.6; margin-bottom: 1.5rem; }
+    .diagram { overflow-x: auto; }
+    svg { width: 100%; min-width: 860px; display: block; }
+    .notes { display: grid; grid-template-columns: 1.4fr 0.9fr; gap: 1.25rem; margin-top: 2rem; }
+    .card { background: #ffffff; border: 1px solid var(--color-rule); border-radius: 6px; padding: 1.25rem; }
+    .card .eyebrow { margin-bottom: 0.75rem; }
+    .card ol, .card ul { font-family: var(--font-prose); font-size: 0.86rem; line-height: 1.6; padding-left: 1.2rem; color: var(--color-ink); }
+    .card li + li { margin-top: 0.35rem; }
+    code { font-family: var(--font-mono); font-size: 0.78rem; color: var(--color-muted); }
+    footer { margin-top: 2rem; padding-top: 0.75rem; border-top: 1px solid var(--color-rule); font-family: var(--font-mono); font-size: 0.66rem; color: var(--color-soft); }
+    @media (max-width: 760px) { .notes { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <nav><a href="index.html" title="Tất cả">Tất cả</a> · <a href="00-architecture.html" title="00 · Kiến trúc tổng thể">00 · Kiến trúc tổng thể</a> · <a href="01-shop-plan.html" title="01 · Gói của shop · plan:set">01 · Gói của shop · plan:set</a> · <a href="02-quota-consume-refund.html" title="02 · Trừ lượt &amp; hoàn lượt">02 · Trừ lượt &amp; hoàn lượt</a> · <a href="03-quota-race.html" title="03 · Tranh lượt cuối → 402">03 · Tranh lượt cuối → 402</a> · <a href="04-items-per-action.html" title="04 · Trần items mỗi lần">04 · Trần items mỗi lần</a> · <a href="05-billing-endpoint.html" title="05 · GET /api/billing">05 · GET /api/billing</a> · <a href="06-upgrade.html" title="06 · Nâng gói qua Billing API">06 · Nâng gói qua Billing API</a> · <a href="07-plan-sync.html" title="07 · Đồng bộ gói từ Shopify">07 · Đồng bộ gói từ Shopify</a> · <a href="08-billing-cycle.html" class="cur" title="08 · Đếm lượt theo chu kỳ">08 · Đếm lượt theo chu kỳ</a></nav>
+    <p class="eyebrow">US2 · Sequence</p>
+    <h1>Đếm lượt theo chu kỳ thanh toán</h1>
+    <p class="intro">Chủ shop trả tiền theo chu kỳ 30 ngày bắt đầu từ ngày duyệt, nên lượt cũng reset theo đúng chu kỳ đó — không phải ngày 1 hằng tháng. Free không có chu kỳ thanh toán nên giữ tháng dương lịch.</p>
+    <div class="diagram">
+    <svg viewBox="0 48 880 584" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="08-billing-cycle-title 08-billing-cycle-desc">
+      <title id="08-billing-cycle-title">Đếm lượt theo chu kỳ thanh toán</title>
+      <desc id="08-billing-cycle-desc">Khi trừ lượt, UsageMeter hỏi ShopPlans gói hiện tại; gói Shopify trả phí có period_end thì kỳ là cửa sổ 30 ngày neo theo period_end, còn Free hoặc gói đặt tay thì kỳ là tháng dương lịch UTC; khoá period_start của kỳ dùng để cộng lượt vào đúng dòng plan_usages.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+      </defs>
+      <rect x="0" y="48" width="880" height="584" fill="#f5f5f5"/>
+      <rect x="269.333" y="280" width="252" height="176" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <rect x="269.333" y="280" width="44" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="291.333" y="292" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">ALT</text>
+      <rect x="277.333" y="303" width="152" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="281.333" y="312" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[shopify · có period_end]</text>
+      <line x1="277.333" y1="376" x2="513.333" y2="376" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+      <rect x="277.333" y="387" width="96" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="281.333" y="396" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[free · manual]</text>
+      <line x1="120" y1="128" x2="120" y2="560" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="333.333" y1="128" x2="333.333" y2="560" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="546.667" y1="128" x2="546.667" y2="560" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="760" y1="128" x2="760" y2="560" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="120" y1="176" x2="330.333" y2="176" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="184.667" y="156" width="84" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="226.667" y="165" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TRYCONSUME(1)</text>
+      <line x1="333.333" y1="216" x2="543.667" y2="216" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="400" y="196" width="80" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="440" y="205" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">RECORD(SHOP)</text>
+      <line x1="546.667" y1="256" x2="336.333" y2="256" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <rect x="382" y="236" width="116" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="440" y="245" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SOURCE · PERIOD_END</text>
+      <path d="M 333.333,336 H 361.333 Q 369.333,336 369.333,344 V 348 Q 369.333,356 361.333,356 H 336.333" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="377.333" y="340" width="132" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="443.333" y="349" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">30 NGÀY NEO PERIOD_END</text>
+      <path d="M 333.333,416 H 361.333 Q 369.333,416 369.333,424 V 428 Q 369.333,436 361.333,436 H 336.333" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="377.333" y="420" width="120" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="437.333" y="429" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">THÁNG DƯƠNG LỊCH UTC</text>
+      <line x1="333.333" y1="496" x2="757" y2="496" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <rect x="388" y="476" width="104" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="440" y="485" fill="#eb6c36" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UPDATE KỲ = START</text>
+      <line x1="333.333" y1="536" x2="123" y2="536" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <rect x="190.667" y="516" width="72" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="226.667" y="525" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">RECEIPT(KỲ)</text>
+      <rect x="44.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="44.0" y="72" width="152" height="56" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+      <rect x="52.0" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(122,131,153,0.40)" stroke-width="0.8"/>
+      <text x="66" y="89" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MW</text>
+      <text x="120" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">plan.quota</text>
+      <text x="120" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">consume(1)</text>
+      <rect x="257.33333333333337" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="257.33333333333337" y="72" width="152" height="56" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <rect x="265.33333333333337" y="80" width="32" height="12" rx="2" fill="transparent" stroke="rgba(235,108,54,0.50)" stroke-width="0.8"/>
+      <text x="281.333" y="89" fill="#eb6c36" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
+      <text x="333.333" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">UsageMeter</text>
+      <text x="333.333" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">period() · tryConsume()</text>
+      <rect x="470.66666666666674" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="470.66666666666674" y="72" width="152" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="478.66666666666674" y="80" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+      <text x="494.667" y="89" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CORE</text>
+      <text x="546.667" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">ShopPlans</text>
+      <text x="546.667" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">record()</text>
+      <rect x="684.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="684.0" y="72" width="152" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+      <rect x="692.0" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+      <text x="706" y="89" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PG</text>
+      <text x="760" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Postgres</text>
+      <text x="760" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">shop_plans · plan_usages</text>
+      <line x1="32" y1="584" x2="848" y2="584" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <text x="32" y="604" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+      <rect x="104" y="600" width="14" height="10" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <text x="124" y="608" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Trọng tâm</text>
+      <rect x="191" y="600" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+      <text x="211" y="608" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Lối vào / người gọi</text>
+      <rect x="326" y="600" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="346" y="608" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Lưu trữ</text>
+      <line x1="403" y1="605" x2="429" y2="605" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="437" y="608" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Gọi nội bộ</text>
+      <line x1="509" y1="605" x2="535" y2="605" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <text x="543" y="608" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Trả về</text>
+      <line x1="595" y1="605" x2="621" y2="605" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="629" y="608" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Kết quả chính</text>
+      <rect x="715" y="597" width="24" height="16" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="719" y="608" fill="#4f5d75" font-size="6.5" font-family="'Geist Mono', monospace">ALT</text>
+      <text x="745" y="608" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Rẽ nhánh / lặp</text>
+    </svg>
+    </div>
+    <div class="notes">
+      <div class="card"><p class="eyebrow">Đọc theo thứ tự</p><ol><li><code>UsageMeter::period($shop)</code> đọc dòng <code>shop_plans</code>. Kỳ được lưu trong <code>plan_usages.period_start</code> (chuỗi ngày) — mỗi kỳ một dòng.</li><li>Gói Shopify trả phí: độ dài kỳ = <code>plans.billing.usage_cycle_days</code> (30). Neo tại <code>period_end</code>, lấy <code>k = floor((now − period_end) / 30 ngày)</code>, kỳ = <code>[period_end + k·30, +30)</code>.</li><li>Neo theo <code>period_end</code> nên kỳ vẫn đúng khi đồng bộ trễ: quá <code>period_end</code> mà chưa sync thì cửa sổ tự trượt sang kỳ kế tiếp. Đúng khoảnh khắc gia hạn thuộc về <b>kỳ mới</b>.</li><li>Free và gói <code>manual</code>: kỳ = tháng dương lịch theo UTC, như trước.</li><li>Đổi gói giữa kỳ (Free → Pro) đổi luôn cách tính kỳ: lượt của tháng cũ nằm ở dòng cũ, kỳ Pro bắt đầu từ ngày duyệt với dòng mới.</li><li><code>Entitlements::usage()</code> và lỗi 402 (<code>resets_at</code>) dùng cùng <code>period()</code> nên FE và middleware luôn thấy cùng một kỳ.</li></ol></div>
+      <div class="card"><p class="eyebrow">Code liên quan · web/backend</p><ul><li><code>app/Billing/UsageMeter.php</code></li><li><code>app/Billing/Entitlements.php</code></li><li><code>app/Billing/ShopifyPlanSync.php (billingPeriod)</code></li><li><code>config/plans.php (usage_cycle_days)</code></li><li><code>tests/Feature/BillingCycleUsageTest.php</code></li></ul></div>
+    </div>
+    <footer>US2 · Gói cước & hạn mức · PR #7 (lớp quyền hạn) · PR #9 (Shopify Billing API) · tạm dùng Billing API thay Managed Pricing</footer>
+  </div>
+</body>
+</html>

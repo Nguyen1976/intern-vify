@@ -4,7 +4,7 @@
 | GDPR — danh sách MỌI nơi app lưu dữ liệu (xem App\Gdpr\CustomerDataSource).
 |
 | Bản đồ dữ liệu hiện tại (2026-12):
-|   - Dữ liệu CHỦ SHOP: shop_profiles, app_subscriptions, users/charges, sessions, cache, webhook_receipts
+|   - Dữ liệu CHỦ SHOP: shop_profiles, app_subscriptions, users, sessions, cache, webhook_receipts
 |   - Dữ liệu KHÁCH HÀNG của shop: app CHƯA LƯU trong bảng nghiệp vụ nào; chỉ xuất hiện trong payload
 |     webhook GDPR (tạm trong `jobs`, có thể nằm lại trong `failed_jobs`). Thêm tính năng lưu dữ liệu
 |     khách → thêm nguồn vào đây.
@@ -31,7 +31,6 @@ return [
     */
     'tables' => [
         'users' => 'shop_record',
-        'charges' => 'shop_record',
         'shop_plans' => 'shop_record',
         'plan_usages' => 'shop_record',   // bộ đếm lượt dùng theo tháng: xoá theo users (cascadeOnDelete)    // gói hiện tại của shop: xoá theo users (cascadeOnDelete)
         'shop_profiles' => 'shop_profiles',

@@ -31,6 +31,7 @@ class AppSubscriptionsUpdateTest extends TestCase
         parent::setUp();
         $this->setUpShopifyConfig();
         $this->shop = $this->makeShop(self::SHOP);
+        $this->fakeShopifySubscriptions(); // BE-5: job sync gói sau khi lưu → không gọi Shopify thật
         ShopProfile::create([
             'user_id' => $this->shop->id,
             'shopify_shop_id' => self::SHOP_GID,
