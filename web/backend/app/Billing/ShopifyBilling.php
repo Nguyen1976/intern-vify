@@ -20,6 +20,7 @@ use RuntimeException;
  *
  * ⚠ Lệch đặc tả US2 (Managed Pricing): chuyển sang Managed Pricing thì bỏ lớp này,
  *   thay bằng redirect tới trang chọn gói admin.shopify.com/store/{store}/charges/{app}/pricing_plans.
+ *   Chi tiết + các bước chuyển: docs/decisions/0001-us2-billing-api-thay-managed-pricing.md
  */
 class ShopifyBilling
 {
@@ -102,7 +103,9 @@ class ShopifyBilling
     public function returnUrl(User $shop): string
     {
         $store = str_replace('.myshopify.com', '', $shop->name);
-        $path = (string) config('plans.billing.return_path', '');
+        // '' = trang chủ app; thiếu dấu '/' đầu (vd 'billing') thì tự thêm để URL không dính vào handle.
+        $path = trim((string) config('plans.billing.return_path', ''));
+        $path = $path === '' ? '' : '/'.ltrim($path, '/');
 
         return "https://admin.shopify.com/store/{$store}/apps/{$this->appHandle($shop)}{$path}";
     }
