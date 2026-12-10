@@ -19,8 +19,9 @@ use RuntimeException;
  *   không có subscription ACTIVE       → Plan::Free     (Free không tạo charge)
  *   tên không khớp gói nào             → GIỮ NGUYÊN gói + log error (lỗi cấu hình, không phạt shop)
  *
- * ⚠ Tạm dùng Billing API thay Managed Pricing (lệch đặc tả US2 — vướng phí đăng ký App Store $19).
- *   Chuyển sang Managed Pricing thì chỉ viết lại lớp này (Partner API activeSubscription + items[].handle).
+ * ⚠ Lệch đặc tả US2: tạm dùng Billing API thay Managed Pricing (vướng phí đăng ký App Store $19).
+ *   Chuyển sang Managed Pricing thì viết lại lớp này (nhận diện gói theo handle thay vì theo tên).
+ *   Chi tiết + các bước chuyển: docs/decisions/0001-us2-billing-api-thay-managed-pricing.md
  */
 class ShopifyPlanSync
 {

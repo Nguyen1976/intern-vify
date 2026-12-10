@@ -225,7 +225,8 @@ return [
     |
     */
 
-    'expiring_offline_tokens' => (bool) env('SHOPIFY_EXPIRING_OFFLINE_TOKENS', false),
+    // Bật mặc định: Admin API đã từ chối token không hết hạn ("Non-expiring access tokens are no longer accepted").
+    'expiring_offline_tokens' => (bool) env('SHOPIFY_EXPIRING_OFFLINE_TOKENS', true),
 
     /*
     |--------------------------------------------------------------------------

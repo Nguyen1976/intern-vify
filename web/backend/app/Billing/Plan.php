@@ -80,8 +80,8 @@ enum Plan: string
     }
 
     /**
-     * Ánh xạ tên gói Shopify (Managed Pricing) → gói của app; không khớp → null.
-     * Chuẩn bị cho US2 (nguồn gói Shopify), so sánh không phân biệt hoa thường.
+     * Ánh xạ tên subscription bên Shopify (Billing API) → gói của app; không khớp → null.
+     * Dùng bởi ShopifyPlanSync, so sánh không phân biệt hoa thường.
      */
     public static function fromShopifyPlanName(string $name): ?self
     {

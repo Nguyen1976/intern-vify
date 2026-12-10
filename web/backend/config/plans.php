@@ -30,17 +30,19 @@ return [
     // TRONG app (FE). Billing API không có trang chọn gói của Shopify như Managed Pricing.
     'upgrade_url' => '/billing',
 
-    // Thanh toán qua Billing API (US2 · BE-6). ⚠ Lệch đặc tả: US2 ghi Managed Pricing, tạm dùng Billing API
-    // vì Managed Pricing cần phí đăng ký App Store $19 (xem App\Billing\ShopifyPlanSync).
+    // Thanh toán qua Billing API (US2 · BE-6). ⚠ Lệch đặc tả US2: đặc tả ghi Managed Pricing, tạm dùng Billing API
+    // vì Managed Pricing cần phí đăng ký App Store $19. Chi tiết: docs/decisions/0001-us2-billing-api-thay-managed-pricing.md
     'billing' => [
         'currency' => 'USD',
         'interval' => 'EVERY_30_DAYS',   // AppPricingInterval: EVERY_30_DAYS | ANNUAL
         // Kỳ ĐẾM LƯỢT của gói trả phí: cửa sổ chừng này ngày, neo theo ngày gia hạn (currentPeriodEnd) của
         // subscription. Gói tính tiền theo năm vẫn đếm lượt theo cửa sổ 30 ngày (hạn mức là "mỗi tháng").
         'usage_cycle_days' => 30,
-        // Sau khi chủ shop duyệt charge, Shopify đưa về: admin.shopify.com/store/{store}/apps/{app_handle}{return_path}
+        // Sau khi chủ shop duyệt (hoặc từ chối) charge, Shopify đưa về:
+        //   admin.shopify.com/store/{store}/apps/{app_handle}{return_path}?charge_id=...
+        // → Admin mở app trong iframe đúng trang /billing; FE thấy charge_id thì gọi GET /api/billing?refresh=1.
         'app_handle' => env('SHOPIFY_APP_HANDLE'),   // để trống → hỏi GraphQL một lần rồi cache
-        'return_path' => '',
+        'return_path' => '/billing',
     ],
 
     // Charge THỬ (`test: true`): tạo charge thử khi nâng gói VÀ coi charge thử là gói thật khi đồng bộ.

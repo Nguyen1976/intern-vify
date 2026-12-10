@@ -10,7 +10,7 @@ use App\Support\ShopifyDomain;
 use Illuminate\Console\Command;
 
 /**
- * Nguồn gói TẠM khi phát triển (US2 chờ Shopify duyệt Managed Pricing):
+ * Đặt gói TAY để thử khi phát triển (production lấy gói từ Shopify — ShopifyPlanSync):
  *   php artisan plan:set shop-a.myshopify.com pro
  *   php artisan plan:set shop-a              (không nhập gói → chỉ xem gói hiện tại)
  *

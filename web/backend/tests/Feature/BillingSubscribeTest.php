@@ -81,7 +81,7 @@ class BillingSubscribeTest extends TestCase
         $this->assertStringContainsString('appSubscriptionCreate', $this->sent[0]['query']);
         $this->assertSame('Pro', $vars['name']);
         $this->assertTrue($vars['test']);
-        $this->assertSame('https://admin.shopify.com/store/shop-a/apps/my-app', $vars['returnUrl']);
+        $this->assertSame('https://admin.shopify.com/store/shop-a/apps/my-app/billing', $vars['returnUrl']);
         $this->assertSame(
             ['price' => ['amount' => 29.99, 'currencyCode' => 'USD'], 'interval' => 'EVERY_30_DAYS'],
             $vars['lineItems'][0]['plan']['appRecurringPricingDetails'],
@@ -154,9 +154,23 @@ class BillingSubscribeTest extends TestCase
         $this->nextResponse = ['data' => ['currentAppInstallation' => ['app' => ['handle' => 'looked-up']]]];
         $billing = app(ShopifyBilling::class);
 
-        $this->assertSame('https://admin.shopify.com/store/shop-a/apps/looked-up', $billing->returnUrl($this->shop));
+        $this->assertSame('https://admin.shopify.com/store/shop-a/apps/looked-up/billing', $billing->returnUrl($this->shop));
         $billing->returnUrl($this->shop);
 
         $this->assertCount(1, $this->sent, 'Handle đã cache → không hỏi lại');
+    }
+
+    /** US2 · BE-9: duyệt xong quay về đúng trang /billing của app (FE bắt charge_id để làm mới gói). */
+    public function test_return_url_points_to_billing_page_and_normalizes_path(): void
+    {
+        $billing = app(ShopifyBilling::class);
+
+        $this->assertSame('https://admin.shopify.com/store/shop-a/apps/my-app/billing', $billing->returnUrl($this->shop));
+
+        config(['plans.billing.return_path' => 'billing']);
+        $this->assertSame('https://admin.shopify.com/store/shop-a/apps/my-app/billing', $billing->returnUrl($this->shop));
+
+        config(['plans.billing.return_path' => '']);
+        $this->assertSame('https://admin.shopify.com/store/shop-a/apps/my-app', $billing->returnUrl($this->shop));
     }
 }
