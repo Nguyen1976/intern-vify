@@ -1,0 +1,38 @@
+# Đăng thư mục diagram/ lên GitHub Pages mỗi khi dev thay đổi diagram.
+# Link: https://nguyen1976.github.io/intern-vify/  (usN/index.html cho từng user story)
+# Chỉ đăng diagram/, không đăng phần còn lại của repo.
+name: Diagram pages
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'diagram/**'
+      - '.github/workflows/diagram-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: diagram-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Không chạy Jekyll (đăng nguyên file HTML)
+        run: touch diagram/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: diagram
+      - id: deployment
+        uses: actions/deploy-pages@v4
