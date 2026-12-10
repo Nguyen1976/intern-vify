@@ -35,6 +35,9 @@ return [
     'billing' => [
         'currency' => 'USD',
         'interval' => 'EVERY_30_DAYS',   // AppPricingInterval: EVERY_30_DAYS | ANNUAL
+        // Kỳ ĐẾM LƯỢT của gói trả phí: cửa sổ chừng này ngày, neo theo ngày gia hạn (currentPeriodEnd) của
+        // subscription. Gói tính tiền theo năm vẫn đếm lượt theo cửa sổ 30 ngày (hạn mức là "mỗi tháng").
+        'usage_cycle_days' => 30,
         // Sau khi chủ shop duyệt charge, Shopify đưa về: admin.shopify.com/store/{store}/apps/{app_handle}{return_path}
         'app_handle' => env('SHOPIFY_APP_HANDLE'),   // để trống → hỏi GraphQL một lần rồi cache
         'return_path' => '',

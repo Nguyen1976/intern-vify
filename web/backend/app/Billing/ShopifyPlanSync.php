@@ -5,6 +5,7 @@ namespace App\Billing;
 use App\Exceptions\ShopifyThrottledException;
 use App\Models\ShopPlan;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
@@ -54,6 +55,8 @@ class ShopifyPlanSync
         if ($subscription === null) {
             return $this->plans->set($shop, Plan::Free, PlanSource::Shopify, [
                 'shopify_subscription_id' => null,
+                'period_start' => null,   // Free → đếm lượt theo tháng dương lịch
+                'period_end' => null,
                 'synced_at' => now(),
             ]);
         }
@@ -74,8 +77,28 @@ class ShopifyPlanSync
 
         return $this->plans->set($shop, $plan, PlanSource::Shopify, [
             'shopify_subscription_id' => $subscription['id'],
+            ...$this->billingPeriod($subscription),
             'synced_at' => now(),
         ]);
+    }
+
+    /**
+     * Chu kỳ thanh toán hiện tại (BE-7). Shopify chỉ cho currentPeriodEnd (ngày gia hạn kế tiếp),
+     * không có ngày bắt đầu → suy ra start = end − usage_cycle_days. Không có ngày gia hạn → để trống
+     * (UsageMeter quay về tháng dương lịch).
+     *
+     * @return array{period_start: ?CarbonImmutable, period_end: ?CarbonImmutable}
+     */
+    private function billingPeriod(array $subscription): array
+    {
+        if (empty($subscription['currentPeriodEnd'])) {
+            return ['period_start' => null, 'period_end' => null];
+        }
+
+        // Cột timestamp không lưu múi giờ → đổi về múi giờ app trước khi lưu (như AppSubscriptionsUpdateJob::toAppTime)
+        $end = CarbonImmutable::parse($subscription['currentPeriodEnd'])->setTimezone(config('app.timezone'));
+
+        return ['period_start' => $end->subDays((int) config('plans.billing.usage_cycle_days', 30)), 'period_end' => $end];
     }
 
     /** Chỉ sync khi lần trước đã cũ hơn plans.sync_max_age giây (dùng khi chủ shop mở app). */
