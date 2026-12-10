@@ -9,6 +9,14 @@ mỗi trang có thanh điều hướng sang các sơ đồ còn lại, phần "�
 
 ```
 diagram/
+├── us2/                              # US2 — lớp gói cước tạm: hạn mức + quyền hạn (nhánh feature/plan-entitlements)
+│   ├── index.html                    # ★ gom tất cả diagram US2 vào một trang
+│   ├── 00-architecture.html          # tổng thể: Admin/Storefront/billing → Entitlements → bảng gói · shop_plans · plan_usages
+│   ├── 01-shop-plan.html             # gói mặc định Free + plan:set (nguồn gói tạm, chỉ local)
+│   ├── 02-quota-consume-refund.html  # plan.quota: trừ lượt trước, lỗi thì hoàn
+│   ├── 03-quota-race.html            # hai request tranh lượt cuối → 402 plan_limit_exceeded
+│   ├── 04-items-per-action.html      # plan.items: trần items mỗi lần (Free: 10)
+│   └── 05-billing-endpoint.html      # GET /api/billing: gói, đã dùng/hạn mức, cảnh báo
 └── us3/                              # US3 — webhook vòng đời + GDPR (nhánh feature/webhooks-gdpr)
     ├── index.html                    # ★ gom tất cả diagram US3 vào một trang
     ├── 00-architecture.html          # tổng thể: gateway → queue → worker → DB / mail / Shopify
