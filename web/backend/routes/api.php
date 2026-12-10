@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\SessionController;
 use App\Http\Controllers\Api\ShopController;
@@ -26,6 +27,9 @@ Route::middleware([NormalizeShopifyAuthErrors::class, RequireAdminSessionToken::
         Route::post('/shop/sync', [ShopController::class, 'sync']);
 
         Route::get('/products', [ProductController::class, 'index']);
+
+        // Gói cước + lượt đã dùng tháng này (US2). Chỉ Admin — Storefront không được xem thông tin gói.
+        Route::get('/billing', [BillingController::class, 'show']);
     });
 
 /*
