@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>US5 · Dọn sự kiện quá 90 ngày &amp; GDPR</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5; --color-ink: #2d3142; --color-muted: #4f5d75; --color-soft: #7a8399;
+      --color-accent: #eb6c36; --color-link: #2e5aa8; --color-rule: rgba(45,49,66,0.12);
+      --font-sans: 'Geist', 'Noto Sans', system-ui, sans-serif;
+      --font-prose: 'Noto Sans', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); padding: 3rem 2rem; }
+    .frame { max-width: 1100px; margin: 0 auto; }
+    nav { font-family: var(--font-mono); font-size: 0.7rem; color: var(--color-soft); margin-bottom: 2rem; line-height: 1.8; }
+    nav a { color: var(--color-muted); text-decoration: none; padding: 0 0.15rem; }
+    nav a.cur { color: var(--color-accent); border-bottom: 1px solid var(--color-accent); }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 0.75rem; }
+    .intro { font-family: var(--font-prose); font-size: 0.92rem; color: var(--color-muted); max-width: 760px; line-height: 1.6; margin-bottom: 1.5rem; }
+    .diagram { overflow-x: auto; }
+    svg { width: 100%; min-width: 860px; display: block; }
+    .notes { display: grid; grid-template-columns: 1.4fr 0.9fr; gap: 1.25rem; margin-top: 2rem; }
+    .notes.work { grid-template-columns: 1fr 1fr; margin-top: 1.25rem; }
+    .card.fe { border-top: 2px solid var(--color-link); }
+    .card.be { border-top: 2px solid var(--color-muted); }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 0.45rem; vertical-align: 1px; }
+    .dot.fe { background: var(--color-link); }
+    .dot.be { background: var(--color-muted); }
+    .card.api { margin-top: 1.25rem; }
+    .api-h { font-family: var(--font-prose); font-size: 0.84rem; font-weight: 600; margin: 0.9rem 0 0.4rem; }
+    .api-h:first-of-type { margin-top: 0; }
+    .card pre { font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.55; color: var(--color-ink); background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: 4px; padding: 0.75rem 0.9rem; overflow-x: auto; }
+    .card { background: #ffffff; border: 1px solid var(--color-rule); border-radius: 6px; padding: 1.25rem; }
+    .card .eyebrow { margin-bottom: 0.75rem; }
+    .card ol, .card ul { font-family: var(--font-prose); font-size: 0.86rem; line-height: 1.6; padding-left: 1.2rem; color: var(--color-ink); }
+    .card li + li { margin-top: 0.35rem; }
+    code { font-family: var(--font-mono); font-size: 0.78rem; color: var(--color-muted); }
+    footer { margin-top: 2rem; padding-top: 0.75rem; border-top: 1px solid var(--color-rule); font-family: var(--font-mono); font-size: 0.66rem; color: var(--color-soft); }
+    @media (max-width: 760px) { .notes, .notes.work { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <nav><a href="index.html" title="Tất cả">Tất cả</a> · <a href="00-architecture.html" title="00 · Kiến trúc tổng thể">00 · Kiến trúc tổng thể</a> · <a href="01-order-updated.html" title="01 · Thay đổi đơn → so snapshot">01 · Thay đổi đơn → so snapshot</a> · <a href="02-order-edited.html" title="02 · Sửa đơn → tổng tiền &amp; chênh lệch">02 · Sửa đơn → tổng tiền &amp; chênh lệch</a> · <a href="03-cancel-refund-hold.html" title="03 · Huỷ, hoàn tiền, giữ giao hàng">03 · Huỷ, hoàn tiền, giữ giao hàng</a> · <a href="04-dashboard-api.html" title="04 · Dashboard: API &amp; bộ lọc">04 · Dashboard: API &amp; bộ lọc</a> · <a href="05-sync-to-shopify.html" title="05 · Ghi tóm tắt lên đơn Shopify">05 · Ghi tóm tắt lên đơn Shopify</a> · <a href="06-retention-gdpr.html" class="cur" title="06 · Dọn 90 ngày &amp; GDPR">06 · Dọn 90 ngày &amp; GDPR</a></nav>
+    <p class="eyebrow">US5 · Sequence</p>
+    <h1>Dọn sự kiện quá 90 ngày &amp; GDPR</h1>
+    <p class="intro">Lịch sử chứa dữ liệu cá nhân (email, địa chỉ trong before/after) nên phải có hạn lưu và phải xoá được theo yêu cầu GDPR — dùng lại khung GDPR của US3.</p>
+    <div class="diagram">
+    <svg viewBox="0 48 960 424" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="06-retention-gdpr-title 06-retention-gdpr-desc">
+      <title id="06-retention-gdpr-title">Dọn sự kiện quá 90 ngày &amp; GDPR</title>
+      <desc id="06-retention-gdpr-desc">Scheduler chạy lệnh dọn hằng ngày, xoá theo lô các sự kiện cũ hơn 90 ngày; khi Shopify gửi customers/redact, nguồn dữ liệu lịch sử đơn trong registry GDPR xoá hồ sơ khách và sự kiện, snapshot của các đơn được nêu; khi shop/redact, xoá toàn bộ dữ liệu lịch sử đơn của shop.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+      </defs>
+      <rect x="0" y="48" width="960" height="424" fill="#f5f5f5"/>
+      <line x1="120" y1="128" x2="120" y2="400" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="300" y1="128" x2="300" y2="400" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="480" y1="128" x2="480" y2="400" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="660" y1="128" x2="660" y2="400" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="840" y1="128" x2="840" y2="400" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="120" y1="176" x2="297" y2="176" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="162" y="156" width="96" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="210" y="165" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HẰNG NGÀY 02:30</text>
+      <line x1="300" y1="216" x2="837" y2="216" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <rect x="320" y="196" width="140" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="390" y="205" fill="#eb6c36" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">XOÁ &gt; 90 NGÀY · THEO LÔ</text>
+      <line x1="480" y1="256" x2="657" y2="256" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
+      <rect x="520" y="236" width="100" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="570" y="245" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">CUSTOMERS/REDACT</text>
+      <line x1="660" y1="296" x2="837" y2="296" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="680" y="276" width="140" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="750" y="285" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">XOÁ KHÁCH + ĐƠN NÊU TÊN</text>
+      <line x1="480" y1="336" x2="657" y2="336" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
+      <rect x="534" y="316" width="72" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="570" y="325" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SHOP/REDACT</text>
+      <line x1="660" y1="376" x2="837" y2="376" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="690" y="356" width="120" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="750" y="365" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">XOÁ TOÀN BỘ CỦA SHOP</text>
+      <rect x="44.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="44.0" y="72" width="152" height="56" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+      <rect x="52.0" y="80" width="32" height="12" rx="2" fill="transparent" stroke="rgba(122,131,153,0.40)" stroke-width="0.8"/>
+      <text x="68" y="89" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CRON</text>
+      <text x="120" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Scheduler</text>
+      <text x="120" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">routes/console.php</text>
+      <rect x="224.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="224.0" y="72" width="152" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="232.0" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+      <text x="246" y="89" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CMD</text>
+      <text x="300" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">order-events:prune</text>
+      <text x="300" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">artisan</text>
+      <rect x="404.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="404.0" y="72" width="152" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <rect x="412.0" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+      <text x="426" y="89" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+      <text x="480" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Shopify</text>
+      <text x="480" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">GDPR webhook</text>
+      <rect x="584.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="584.0" y="72" width="152" height="56" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <rect x="592.0" y="80" width="32" height="12" rx="2" fill="transparent" stroke="rgba(235,108,54,0.50)" stroke-width="0.8"/>
+      <text x="608" y="89" fill="#eb6c36" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">GDPR</text>
+      <text x="660" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">OrderHistorySource</text>
+      <text x="660" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">DataSourceRegistry</text>
+      <rect x="764.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="764.0" y="72" width="152" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+      <rect x="772.0" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+      <text x="786" y="89" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PG</text>
+      <text x="840" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Postgres</text>
+      <text x="840" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">events · snapshot · khách</text>
+      <line x1="32" y1="424" x2="928" y2="424" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <text x="32" y="444" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+      <rect x="104" y="440" width="14" height="10" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <text x="124" y="448" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Trọng tâm</text>
+      <rect x="191" y="440" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+      <text x="211" y="448" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Lối vào / người gọi</text>
+      <rect x="326" y="440" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <text x="346" y="448" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Shopify / ngoài</text>
+      <rect x="442" y="440" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="462" y="448" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Lưu trữ</text>
+      <line x1="519" y1="445" x2="545" y2="445" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="553" y="448" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Gọi nội bộ</text>
+      <line x1="625" y1="445" x2="651" y2="445" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-open)"/>
+      <text x="659" y="448" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Webhook / bất đồng bộ</text>
+      <line x1="783" y1="445" x2="809" y2="445" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="817" y="448" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Kết quả chính</text>
+    </svg>
+    </div>
+    <div class="notes">
+      <div class="card"><p class="eyebrow">Đọc theo thứ tự</p><ol><li><code>order-events:prune --days=90</code> (mặc định lấy từ <code>config/order-history.php</code> → <code>retention_days</code>), xoá theo lô 1.000 dòng để không khoá bảng lâu. Snapshot của đơn không còn sự kiện và không đổi trong 90 ngày cũng xoá.</li><li><code>customers/redact</code> (payload có <code>customer.id</code> và <code>orders_to_redact</code>): xoá <code>customers</code>, sự kiện và snapshot của các đơn đó.</li><li><code>customers/data_request</code>: xuất hồ sơ khách + sự kiện liên quan vào file JSON gửi chủ shop (cơ chế US3).</li><li><code>shop/redact</code> và gỡ app: xoá theo shop (khoá ngoại <code>cascade</code> + nguồn GDPR).</li><li>Đăng ký nguồn mới trong <code>config/gdpr.php</code> (giống <code>shop_plans</code> ở US2) — test GDPR của US3 kiểm nguồn phải đủ.</li></ol></div>
+      <div class="card"><p class="eyebrow">Code liên quan · web/backend</p><ul><li><code>app/Console/Commands/PruneOrderEvents.php (sẽ tạo)</code></li><li><code>routes/console.php</code></li><li><code>app/Gdpr/Sources/OrderHistorySource.php (sẽ tạo)</code></li><li><code>config/gdpr.php</code></li><li><code>tests/Feature/OrderHistoryGdprTest.php (sẽ tạo)</code></li></ul></div>
+    </div>
+    <div class="notes work"><div class="card fe"><p class="eyebrow"><span class="dot fe"></span>FE làm · web/frontend</p><ul><li>Không có việc. Có thể hiện "Lịch sử được giữ 90 ngày" trên Dashboard (lấy <code>retention_days</code> từ API cài đặt, <a href="05-sync-to-shopify.html">05</a>).</li></ul></div><div class="card be"><p class="eyebrow"><span class="dot be"></span>BE làm · web/backend</p><ul><li><b>BE-9</b> lệnh prune + lịch chạy; <b>BE-10</b> nguồn GDPR cho <code>customers</code>, <code>order_events</code>, <code>order_snapshots</code> + test redact / data_request / shop_redact.</li></ul></div></div>
+    <footer>US5 · Lịch sử sửa đơn hàng · nhánh feature/us5-order-history · diagram vẽ TRƯỚC khi code (thiết kế dự kiến)</footer>
+  </div>
+</body>
+</html>
