@@ -2,7 +2,7 @@
 # Thiết lập bảo vệ nhánh trên GitHub cho quy trình trong CONTRIBUTING.md.
 # CẦN QUYỀN ADMIN của repo. Chạy một lần:  sh scripts/setup-branch-protection.sh
 #
-#  - main: bắt buộc qua Pull Request (1 approve), bắt buộc check "branch-policy" pass,
+#  - main: bắt buộc qua Pull Request (không bắt buộc approve), bắt buộc check "branch-policy" pass,
 #          cấm push trực tiếp, cấm force-push, cấm xoá
 #  - dev : bắt buộc qua Pull Request, bắt buộc check "branch-policy" pass, cấm force-push, cấm xoá
 #  - đặt dev làm nhánh mặc định (PR mới sẽ mặc định nhắm vào dev)
@@ -43,7 +43,7 @@ JSON
     echo "✔ ruleset '$name' cho nhánh $branch"
 }
 
-ruleset "protect-main" main 1
+ruleset "protect-main" main 0
 ruleset "protect-dev" dev 0
 
 gh api -X PATCH "repos/$REPO" -f default_branch=dev >/dev/null

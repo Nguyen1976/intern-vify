@@ -55,8 +55,9 @@ return [
     |
     */
 
-    // Tắt route package: home/authenticate do app tự định nghĩa (SPA + OAuth có state/HMAC), authenticate.token/api không dùng
-    'manual_routes' => env('SHOPIFY_MANUAL_ROUTES', 'home,authenticate,authenticate.token,api'),
+    // Tắt route package: home/authenticate do app tự định nghĩa (SPA + OAuth có state/HMAC), authenticate.token/api không dùng,
+    // webhook (/webhook/{type}) thay bằng cổng riêng /webhooks/{topic} (routes/webhooks.php: allowlist + chống trùng)
+    'manual_routes' => env('SHOPIFY_MANUAL_ROUTES', 'home,authenticate,authenticate.token,api,webhook'),
 
     /*
     |--------------------------------------------------------------------------
@@ -424,10 +425,9 @@ return [
     |
     */
     'app_legacy_supports' => [
-        'after_authenticate_job' => [
-            'job'    => \App\Jobs\SyncShopProfileJob::class,
-            'inline' => true,   // chạy ngay, không cần queue worker
-        ],
+        // Cờ bật/tắt tính năng (package đọc bằng Util::hasAppLegacySupport → bool), KHÔNG phải chỗ khai báo job.
+        // Job chạy sau khi xác thực khai báo duy nhất ở 'after_authenticate_job' bên dưới.
+        'after_authenticate_job' => true,
     ],
 
     /*
