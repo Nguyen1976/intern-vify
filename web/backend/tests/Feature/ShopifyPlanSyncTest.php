@@ -30,7 +30,7 @@ class ShopifyPlanSyncTest extends TestCase
         parent::setUp();
         $this->setUpShopifyConfig();
         $this->shop = $this->makeShop(self::SHOP);
-        config(['plans.allow_manual_override' => false, 'plans.accept_test_charges' => false]); // như production
+        config(['plans.allow_manual_override' => false, 'plans.test_charges' => false]); // như production
     }
 
     private function sub(string $name, string $status = 'ACTIVE', bool $test = false, int $id = 1): array
@@ -106,7 +106,7 @@ class ShopifyPlanSyncTest extends TestCase
 
     public function test_test_charge_counts_when_accepted_in_dev(): void
     {
-        config(['plans.accept_test_charges' => true]);
+        config(['plans.test_charges' => true]);
         $this->fakeShopifySubscriptions([$this->sub('Enterprise', test: true)]);
 
         $this->assertSame(Plan::Enterprise, $this->sync()->plan);

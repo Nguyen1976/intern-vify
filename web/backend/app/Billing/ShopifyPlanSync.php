@@ -99,7 +99,7 @@ class ShopifyPlanSync
     {
         $active = array_values(array_filter($subscriptions, function (array $sub) {
             return ($sub['status'] ?? null) === 'ACTIVE'
-                && (! ($sub['test'] ?? false) || config('plans.accept_test_charges'));
+                && (! ($sub['test'] ?? false) || config('plans.test_charges'));
         }));
 
         if (count($active) > 1) {

@@ -68,7 +68,7 @@ class BillingEndpointTest extends TestCase
                 'period_end' => CarbonImmutable::now('UTC')->startOfMonth()->addMonth()->toIso8601String(),
             ])
             ->assertJsonPath('data.warn_at_percent', 80)
-            ->assertJsonPath('data.upgrade_url', null);
+            ->assertJsonPath('data.upgrade_url', '/billing');
     }
 
     public function test_lists_all_four_plans_and_marks_current(): void

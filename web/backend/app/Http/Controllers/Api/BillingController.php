@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Billing\Entitlements;
 use App\Billing\Plan;
 use App\Billing\PlanLimit;
+use App\Billing\ShopifyBilling;
 use App\Billing\ShopifyPlanSync;
 use App\Billing\ShopPlans;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 /**
@@ -39,9 +41,10 @@ class BillingController extends Controller
         $shop = $request->user();
 
         // Chủ shop mở trang billing → đồng bộ gói nếu lần trước đã cũ (plans.sync_max_age), phòng webhook bị lỡ.
+        // ?refresh=1: vừa duyệt charge xong quay về app → hỏi Shopify ngay, không chờ hết max age.
         // Shopify lỗi/THROTTLED thì vẫn trả gói đang lưu: trang billing không được chết vì Shopify chậm.
         try {
-            $planSync->syncIfStale($shop);
+            $request->boolean('refresh') ? $planSync->sync($shop) : $planSync->syncIfStale($shop);
         } catch (Throwable $e) {
             Log::warning('billing.sync_on_open_failed', ['shop' => $shop->name, 'error' => $e->getMessage()]);
         }
@@ -69,5 +72,49 @@ class BillingController extends Controller
                 Plan::cases(),
             ),
         ]]);
+    }
+
+    /**
+     * POST /api/billing/subscribe {"plan": "starter"} — chủ shop chọn gói.
+     *
+     *   gói trả phí → 200 {"data": {"confirmation_url": "..."}}: FE mở URL đó ở cửa sổ CHA (target _top)
+     *                 để chủ shop duyệt; duyệt xong Shopify đưa về app → FE gọi GET /api/billing?refresh=1.
+     *   gói Free    → huỷ gói trả phí, 200 {"data": {"plan": "free"}}
+     *   đang ở đúng gói đó → 422 already_on_plan · Shopify lỗi → 502 shopify_billing_failed
+     */
+    public function subscribe(Request $request, ShopPlans $plans, ShopifyBilling $billing): JsonResponse
+    {
+        $validated = $request->validate([
+            'plan' => ['required', 'string', Rule::enum(Plan::class)],
+        ]);
+
+        $shop = $request->user();
+        $plan = Plan::from($validated['plan']);
+
+        if ($plans->current($shop) === $plan) {
+            return response()->json([
+                'message' => "Cửa hàng đang ở gói {$plan->label()}.",
+                'code' => 'already_on_plan',
+            ], 422);
+        }
+
+        try {
+            if ($plan->isFree()) {
+                $billing->cancel($shop);
+
+                return response()->json(['data' => ['plan' => $plans->current($shop)->value]]);
+            }
+
+            return response()->json(['data' => [
+                'confirmation_url' => $billing->subscribe($shop, $plan)['confirmation_url'],
+            ]]);
+        } catch (Throwable $e) {
+            Log::error('billing.subscribe_failed', ['shop' => $shop->name, 'plan' => $plan->value, 'error' => $e->getMessage()]);
+
+            return response()->json([
+                'message' => 'Không đổi được gói lúc này, vui lòng thử lại.',
+                'code' => 'shopify_billing_failed',
+            ], 502);
+        }
     }
 }

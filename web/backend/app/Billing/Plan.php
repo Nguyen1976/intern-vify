@@ -34,6 +34,25 @@ enum Plan: string
         return (string) $this->config()['name'];
     }
 
+    /** Giá USD mỗi kỳ (Billing API); null = gói miễn phí, không tạo charge. */
+    public function price(): ?float
+    {
+        $price = $this->config()['price'] ?? null;
+
+        return $price === null ? null : (float) $price;
+    }
+
+    public function isFree(): bool
+    {
+        return $this->price() === null;
+    }
+
+    /** Tên subscription khi tạo charge trên Shopify — phần tử đầu của shopify_plan_names. */
+    public function shopifyName(): string
+    {
+        return (string) ($this->config()['shopify_plan_names'][0] ?? $this->label());
+    }
+
     /** Hạn mức của gói; null = không giới hạn. */
     public function limit(PlanLimit $limit): ?int
     {
@@ -87,7 +106,7 @@ enum Plan: string
             $limits[$limit->value] = $this->limit($limit);
         }
 
-        return ['key' => $this->value, 'name' => $this->label(), 'limits' => $limits];
+        return ['key' => $this->value, 'name' => $this->label(), 'price' => $this->price(), 'limits' => $limits];
     }
 
     private function config(): array
