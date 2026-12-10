@@ -27,6 +27,10 @@ return [
 
     // Cho phép đặt gói bằng tay (`php artisan plan:set`) — nguồn gói TẠM khi US2 chưa nối Shopify.
     // Mặc định chỉ bật ở local. Production phải để false: gói chỉ đổi qua Shopify App Pricing.
+    // Link "Nâng cấp gói" trả kèm lỗi plan_limit_exceeded. Tạm null: trang chọn gói Shopify
+    // (admin.shopify.com/store/{store}/charges/{app}/pricing_plans) chỉ có khi US2 bật Managed Pricing.
+    'upgrade_url' => null,
+
     'allow_manual_override' => (bool) env('PLANS_ALLOW_MANUAL_OVERRIDE', env('APP_ENV') === 'local'),
 
     'plans' => [
