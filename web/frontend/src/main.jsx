@@ -2,6 +2,7 @@ import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes, useNavigate } from 'react-router';
 import RequireShop from './components/RequireShop';
+import BillingPage from './pages/BillingPage';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import ProductsPage from './pages/ProductsPage';
@@ -31,6 +32,7 @@ function App() {
                 <Route element={<RequireShop />}>
                     <Route path="/" element={<HomePage />} />
                     <Route path="/products" element={<ProductsPage />} />
+                    <Route path="/billing" element={<BillingPage />} />
                     <Route path="*" element={<HomePage />} />
                 </Route>
             </Routes>
