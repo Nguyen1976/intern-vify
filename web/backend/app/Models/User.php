@@ -33,6 +33,11 @@ class User extends Authenticatable implements IShopModel
         return $this->hasOne(ShopProfile::class);
     }
 
+    public function shopPlan(): HasOne
+    {
+        return $this->hasOne(ShopPlan::class);
+    }
+
     public function appSubscriptions(): HasMany
     {
         return $this->hasMany(AppSubscription::class);

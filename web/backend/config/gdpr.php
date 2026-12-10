@@ -32,6 +32,7 @@ return [
     'tables' => [
         'users' => 'shop_record',
         'charges' => 'shop_record',
+        'shop_plans' => 'shop_record',    // gói hiện tại của shop: xoá theo users (cascadeOnDelete)
         'shop_profiles' => 'shop_profiles',
         'app_subscriptions' => 'app_subscriptions',
         'webhook_receipts' => 'webhook_receipts',

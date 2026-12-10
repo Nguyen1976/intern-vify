@@ -25,6 +25,10 @@ return [
     // Cảnh báo "sắp chạm ngưỡng" khi đã dùng từ chừng này % hạn mức
     'warn_at_percent' => 80,
 
+    // Cho phép đặt gói bằng tay (`php artisan plan:set`) — nguồn gói TẠM khi US2 chưa nối Shopify.
+    // Mặc định chỉ bật ở local. Production phải để false: gói chỉ đổi qua Shopify App Pricing.
+    'allow_manual_override' => (bool) env('PLANS_ALLOW_MANUAL_OVERRIDE', env('APP_ENV') === 'local'),
+
     'plans' => [
 
         'free' => [
