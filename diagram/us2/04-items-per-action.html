@@ -37,7 +37,7 @@
 </head>
 <body>
   <div class="frame">
-    <nav><a href="index.html" title="Tất cả">Tất cả</a> · <a href="00-architecture.html" title="00 · Kiến trúc tổng thể">00 · Kiến trúc tổng thể</a> · <a href="01-shop-plan.html" title="01 · Gói của shop · plan:set">01 · Gói của shop · plan:set</a> · <a href="02-quota-consume-refund.html" title="02 · Trừ lượt &amp; hoàn lượt">02 · Trừ lượt &amp; hoàn lượt</a> · <a href="03-quota-race.html" title="03 · Tranh lượt cuối → 402">03 · Tranh lượt cuối → 402</a> · <a href="04-items-per-action.html" class="cur" title="04 · Trần items mỗi lần">04 · Trần items mỗi lần</a> · <a href="05-billing-endpoint.html" title="05 · GET /api/billing">05 · GET /api/billing</a></nav>
+    <nav><a href="index.html" title="Tất cả">Tất cả</a> · <a href="00-architecture.html" title="00 · Kiến trúc tổng thể">00 · Kiến trúc tổng thể</a> · <a href="01-shop-plan.html" title="01 · Gói của shop · plan:set">01 · Gói của shop · plan:set</a> · <a href="02-quota-consume-refund.html" title="02 · Trừ lượt &amp; hoàn lượt">02 · Trừ lượt &amp; hoàn lượt</a> · <a href="03-quota-race.html" title="03 · Tranh lượt cuối → 402">03 · Tranh lượt cuối → 402</a> · <a href="04-items-per-action.html" class="cur" title="04 · Trần items mỗi lần">04 · Trần items mỗi lần</a> · <a href="05-billing-endpoint.html" title="05 · GET /api/billing">05 · GET /api/billing</a> · <a href="06-upgrade.html" title="06 · Nâng gói qua Billing API">06 · Nâng gói qua Billing API</a> · <a href="07-plan-sync.html" title="07 · Đồng bộ gói từ Shopify">07 · Đồng bộ gói từ Shopify</a> · <a href="08-billing-cycle.html" title="08 · Đếm lượt theo chu kỳ">08 · Đếm lượt theo chu kỳ</a></nav>
     <p class="eyebrow">US2 · Sequence</p>
     <h1>plan.items: trần items trong một lần thao tác</h1>
     <p class="intro">Hạn mức "theo từng lần" không đếm gì vào DB — chỉ so một con số với trần của gói (Free: 10, gói trả phí: không giới hạn).</p>
@@ -135,7 +135,7 @@
       <div class="card"><p class="eyebrow">Đọc theo thứ tự</p><ol><li>Gắn lên route: <code>->middleware('plan.items:line_items')</code>. Tham số là tên trường mảng trong request (hỗ trợ dấu chấm: <code>order.line_items</code>).</li><li>Không có trường / không phải mảng → cho qua, để validation của controller báo lỗi đúng nghĩa.</li><li>Vượt trần → 402 cùng định dạng với 03 nhưng <b>không</b> có <code>used</code>/<code>resets_at</code> (không có gì để đếm).</li><li>Dùng chung với <code>plan.quota</code> trên một route: nếu bị chặn vì items thì lượt tháng đã trừ trước đó được hoàn (response 402 ≥ 400).</li><li>Trần thứ ba — <code>max_visible_orders</code> (Free: 50 đơn gần nhất) — không chặn request mà để <b>lọc dữ liệu</b>: <code>Entitlements::limit($shop, PlanLimit::MaxVisibleOrders)</code> rồi <code>->limit()</code> khi query đơn.</li></ol></div>
       <div class="card"><p class="eyebrow">Code liên quan · web/backend</p><ul><li><code>app/Http/Middleware/EnforceItemsPerAction.php</code></li><li><code>app/Billing/Entitlements.php</code></li><li><code>app/Billing/PlanLimit.php</code></li><li><code>bootstrap/app.php (alias plan.items)</code></li><li><code>tests/Feature/PlanLimitMiddlewareTest.php</code></li></ul></div>
     </div>
-    <footer>US2 · Lớp gói cước tạm (plan entitlements) · branch feature/plan-entitlements · PR #7</footer>
+    <footer>US2 · Gói cước & hạn mức · PR #7 (lớp quyền hạn) · PR #9 (Shopify Billing API) · tạm dùng Billing API thay Managed Pricing</footer>
   </div>
 </body>
 </html>

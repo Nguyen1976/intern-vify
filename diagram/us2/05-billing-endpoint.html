@@ -37,22 +37,22 @@
 </head>
 <body>
   <div class="frame">
-    <nav><a href="index.html" title="Tất cả">Tất cả</a> · <a href="00-architecture.html" title="00 · Kiến trúc tổng thể">00 · Kiến trúc tổng thể</a> · <a href="01-shop-plan.html" title="01 · Gói của shop · plan:set">01 · Gói của shop · plan:set</a> · <a href="02-quota-consume-refund.html" title="02 · Trừ lượt &amp; hoàn lượt">02 · Trừ lượt &amp; hoàn lượt</a> · <a href="03-quota-race.html" title="03 · Tranh lượt cuối → 402">03 · Tranh lượt cuối → 402</a> · <a href="04-items-per-action.html" title="04 · Trần items mỗi lần">04 · Trần items mỗi lần</a> · <a href="05-billing-endpoint.html" class="cur" title="05 · GET /api/billing">05 · GET /api/billing</a></nav>
+    <nav><a href="index.html" title="Tất cả">Tất cả</a> · <a href="00-architecture.html" title="00 · Kiến trúc tổng thể">00 · Kiến trúc tổng thể</a> · <a href="01-shop-plan.html" title="01 · Gói của shop · plan:set">01 · Gói của shop · plan:set</a> · <a href="02-quota-consume-refund.html" title="02 · Trừ lượt &amp; hoàn lượt">02 · Trừ lượt &amp; hoàn lượt</a> · <a href="03-quota-race.html" title="03 · Tranh lượt cuối → 402">03 · Tranh lượt cuối → 402</a> · <a href="04-items-per-action.html" title="04 · Trần items mỗi lần">04 · Trần items mỗi lần</a> · <a href="05-billing-endpoint.html" class="cur" title="05 · GET /api/billing">05 · GET /api/billing</a> · <a href="06-upgrade.html" title="06 · Nâng gói qua Billing API">06 · Nâng gói qua Billing API</a> · <a href="07-plan-sync.html" title="07 · Đồng bộ gói từ Shopify">07 · Đồng bộ gói từ Shopify</a> · <a href="08-billing-cycle.html" title="08 · Đếm lượt theo chu kỳ">08 · Đếm lượt theo chu kỳ</a></nav>
     <p class="eyebrow">US2 · Sequence</p>
     <h1>GET /api/billing — gói &amp; lượt đã dùng</h1>
-    <p class="intro">Dữ liệu cho thanh theo dõi lượt dùng, cảnh báo gần ngưỡng và thẻ nâng cấp. Chỉ đọc — không trừ lượt, không cache, nên số hiển thị luôn khớp với số middleware dùng để chặn.</p>
+    <p class="intro">Dữ liệu cho thanh theo dõi lượt dùng, cảnh báo gần ngưỡng và thẻ chọn gói. Không trừ lượt, không cache số liệu, nên số hiển thị luôn khớp với số middleware dùng để chặn.</p>
     <div class="diagram">
-    <svg viewBox="0 48 960 608" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="05-billing-endpoint-title 05-billing-endpoint-desc">
+    <svg viewBox="0 48 960 656" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="05-billing-endpoint-title 05-billing-endpoint-desc">
       <title id="05-billing-endpoint-title">GET /api/billing — gói &amp; lượt đã dùng</title>
-      <desc id="05-billing-endpoint-desc">Giao diện quản trị gọi GET /api/billing kèm session token; chuỗi xác thực Admin kiểm token, BillingController hỏi Entitlements tình hình dùng tháng này và trả JSON gồm gói, đã dùng trên hạn mức, cờ cảnh báo và danh sách gói.</desc>
+      <desc id="05-billing-endpoint-desc">Giao diện quản trị gọi GET /api/billing kèm session token; chuỗi xác thực Admin kiểm token, BillingController đồng bộ gói từ Shopify nếu dữ liệu đã cũ, hỏi Entitlements tình hình dùng trong kỳ và trả JSON gồm gói, đã dùng trên hạn mức, cờ cảnh báo và danh sách gói kèm giá.</desc>
       <defs>
         <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
         <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
         <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
         <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
       </defs>
-      <rect x="0" y="48" width="960" height="608" fill="#f5f5f5"/>
-      <rect x="56" y="200" width="848" height="320" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <rect x="0" y="48" width="960" height="656" fill="#f5f5f5"/>
+      <rect x="56" y="200" width="848" height="368" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
       <rect x="56" y="200" width="44" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
       <text x="78" y="212" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">ALT</text>
       <rect x="64" y="223" width="174" height="12" rx="2" fill="#f5f5f5"/>
@@ -60,11 +60,11 @@
       <line x1="64" y1="288" x2="896" y2="288" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
       <rect x="64" y="299" width="124" height="12" rx="2" fill="#f5f5f5"/>
       <text x="68" y="308" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[token Admin hợp lệ]</text>
-      <line x1="120" y1="128" x2="120" y2="584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
-      <line x1="300" y1="128" x2="300" y2="584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
-      <line x1="480" y1="128" x2="480" y2="584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
-      <line x1="660" y1="128" x2="660" y2="584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
-      <line x1="840" y1="128" x2="840" y2="584" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="120" y1="128" x2="120" y2="632" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="300" y1="128" x2="300" y2="632" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="480" y1="128" x2="480" y2="632" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="660" y1="128" x2="660" y2="632" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="840" y1="128" x2="840" y2="632" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
       <line x1="120" y1="176" x2="297" y2="176" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
       <rect x="144" y="156" width="132" height="12" rx="2" fill="#f5f5f5"/>
       <text x="210" y="165" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">GET /API/BILLING + JWT</text>
@@ -74,21 +74,24 @@
       <line x1="300" y1="336" x2="477" y2="336" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
       <rect x="354" y="316" width="72" height="12" rx="2" fill="#f5f5f5"/>
       <text x="390" y="325" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">USER = SHOP</text>
-      <line x1="480" y1="376" x2="657" y2="376" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-      <rect x="520" y="356" width="100" height="12" rx="2" fill="#f5f5f5"/>
-      <text x="570" y="365" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">RECORD · USAGE()</text>
-      <line x1="660" y1="416" x2="837" y2="416" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-      <rect x="690" y="396" width="120" height="12" rx="2" fill="#f5f5f5"/>
-      <text x="750" y="405" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">GÓI · USED THÁNG NÀY</text>
-      <line x1="840" y1="456" x2="663" y2="456" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
-      <rect x="714" y="436" width="72" height="12" rx="2" fill="#f5f5f5"/>
-      <text x="750" y="445" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">PLAN · USED</text>
-      <line x1="660" y1="496" x2="483" y2="496" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
-      <rect x="514" y="476" width="112" height="12" rx="2" fill="#f5f5f5"/>
-      <text x="570" y="485" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">USED/LIMIT/WARNING</text>
-      <line x1="480" y1="560" x2="123" y2="560" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
-      <rect x="362" y="540" width="56" height="12" rx="2" fill="#f5f5f5"/>
-      <text x="390" y="549" fill="#eb6c36" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">200 JSON</text>
+      <path d="M 480,368 H 508 Q 516,368 516,376 V 380 Q 516,388 508,388 H 483" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="524" y="372" width="100" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="574" y="381" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SYNCIFSTALE · 07</text>
+      <line x1="480" y1="424" x2="657" y2="424" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="520" y="404" width="100" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="570" y="413" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">RECORD · USAGE()</text>
+      <line x1="660" y1="464" x2="837" y2="464" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="692" y="444" width="116" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="750" y="453" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">GÓI · USED TRONG KỲ</text>
+      <line x1="840" y1="504" x2="663" y2="504" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <rect x="714" y="484" width="72" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="750" y="493" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">PLAN · USED</text>
+      <line x1="660" y1="544" x2="483" y2="544" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <rect x="514" y="524" width="112" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="570" y="533" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">USED/LIMIT/WARNING</text>
+      <line x1="480" y1="608" x2="123" y2="608" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <rect x="362" y="588" width="56" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="390" y="597" fill="#eb6c36" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">200 JSON</text>
       <rect x="44.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
       <rect x="44.0" y="72" width="152" height="56" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
       <rect x="52.0" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(122,131,153,0.40)" stroke-width="0.8"/>
@@ -119,32 +122,32 @@
       <text x="786" y="89" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">PG</text>
       <text x="840" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Postgres</text>
       <text x="840" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">shop_plans · plan_usages</text>
-      <line x1="32" y1="608" x2="928" y2="608" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
-      <text x="32" y="628" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
-      <rect x="104" y="624" width="14" height="10" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
-      <text x="124" y="632" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Trọng tâm</text>
-      <rect x="191" y="624" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
-      <text x="211" y="632" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Lối vào / người gọi</text>
-      <rect x="326" y="624" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
-      <text x="346" y="632" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Lưu trữ</text>
-      <line x1="403" y1="629" x2="429" y2="629" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
-      <text x="437" y="632" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">HTTP / GraphQL</text>
-      <line x1="528" y1="629" x2="554" y2="629" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-      <text x="562" y="632" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Gọi nội bộ</text>
-      <line x1="634" y1="629" x2="660" y2="629" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
-      <text x="668" y="632" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Trả về</text>
-      <line x1="720" y1="629" x2="746" y2="629" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
-      <text x="754" y="632" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Kết quả chính</text>
-      <rect x="840" y="621" width="24" height="16" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
-      <text x="844" y="632" fill="#4f5d75" font-size="6.5" font-family="'Geist Mono', monospace">ALT</text>
-      <text x="870" y="632" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Rẽ nhánh / lặp</text>
+      <line x1="32" y1="656" x2="928" y2="656" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <text x="32" y="676" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+      <rect x="104" y="672" width="14" height="10" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <text x="124" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Trọng tâm</text>
+      <rect x="191" y="672" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+      <text x="211" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Lối vào / người gọi</text>
+      <rect x="326" y="672" width="14" height="10" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="346" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Lưu trữ</text>
+      <line x1="403" y1="677" x2="429" y2="677" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <text x="437" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">HTTP / GraphQL</text>
+      <line x1="528" y1="677" x2="554" y2="677" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="562" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Gọi nội bộ</text>
+      <line x1="634" y1="677" x2="660" y2="677" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <text x="668" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Trả về</text>
+      <line x1="720" y1="677" x2="746" y2="677" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="754" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Kết quả chính</text>
+      <rect x="840" y="669" width="24" height="16" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="844" y="680" fill="#4f5d75" font-size="6.5" font-family="'Geist Mono', monospace">ALT</text>
+      <text x="870" y="680" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Rẽ nhánh / lặp</text>
     </svg>
     </div>
     <div class="notes">
-      <div class="card"><p class="eyebrow">Đọc theo thứ tự</p><ol><li>Route nằm trong nhóm Admin: <code>NormalizeShopifyAuthErrors → RequireAdminSessionToken → InstallShopFromSessionToken → verify.shopify</code>. Token của UI extension (Storefront) bị chặn — Storefront không được xem thông tin gói.</li><li><code>data.plan</code>: <code>key</code>, <code>name</code>, <code>limits</code> và <code>source</code> (<code>default | manual | shopify</code>).</li><li><code>data.usage.order_edits_per_month</code>: <code>used</code>, <code>limit</code>, <code>remaining</code>, <code>percent</code>, <code>warning</code> (≥ <code>warn_at_percent</code> = 80), <code>exceeded</code>, <code>period_start</code>, <code>period_end</code>. Gói không giới hạn → <code>limit/remaining/percent = null</code>.</li><li><code>data.plans</code>: 4 gói, gói hiện tại có <code>current: true</code> — FE vẽ thẻ so sánh/nâng cấp. <code>upgrade_url</code> tạm <code>null</code>, US2 điền link trang chọn gói Shopify.</li><li>Không cache: cache 10 phút thì thanh tiến độ đứng yên sau khi sửa đơn và gói mới không hiện sau khi đổi gói.</li></ol></div>
-      <div class="card"><p class="eyebrow">Code liên quan · web/backend</p><ul><li><code>app/Http/Controllers/Api/BillingController.php</code></li><li><code>routes/api.php</code></li><li><code>app/Billing/Entitlements.php</code></li><li><code>app/Billing/Plan.php (toArray)</code></li><li><code>tests/Feature/BillingEndpointTest.php</code></li></ul></div>
+      <div class="card"><p class="eyebrow">Đọc theo thứ tự</p><ol><li>Route nằm trong nhóm Admin: <code>NormalizeShopifyAuthErrors → RequireAdminSessionToken → InstallShopFromSessionToken → verify.shopify</code>. Token của UI extension (Storefront) bị chặn — Storefront không được xem thông tin gói.</li><li>Trước khi đọc, controller gọi <code>syncIfStale()</code>: lần đồng bộ cuối quá <code>sync_max_age</code> (600 giây) thì hỏi lại Shopify (<a href="07-plan-sync.html">07</a>). <code>?refresh=1</code> ép đồng bộ ngay — FE gọi sau khi chủ shop duyệt charge. Shopify lỗi thì chỉ ghi log và trả dữ liệu đang có.</li><li><code>data.plan</code>: <code>key</code>, <code>name</code>, <code>price</code>, <code>limits</code>, <code>source</code> (<code>default | manual | shopify</code>), <code>synced_at</code>.</li><li><code>data.usage.order_edits_per_month</code>: <code>used</code>, <code>limit</code>, <code>remaining</code>, <code>percent</code>, <code>warning</code> (≥ 80%), <code>exceeded</code>, <code>period_start</code>, <code>period_end</code> — kỳ theo chu kỳ thanh toán hoặc tháng (<a href="08-billing-cycle.html">08</a>).</li><li><code>data.plans</code>: 4 gói kèm giá, gói hiện tại có <code>current: true</code>. <code>upgrade_url</code> = <code>/billing</code> (trang React của app).</li></ol></div>
+      <div class="card"><p class="eyebrow">Code liên quan · web/backend</p><ul><li><code>app/Http/Controllers/Api/BillingController.php</code></li><li><code>routes/api.php</code></li><li><code>app/Billing/Entitlements.php</code></li><li><code>app/Billing/ShopifyPlanSync.php (syncIfStale)</code></li><li><code>app/Billing/Plan.php (toArray)</code></li><li><code>tests/Feature/BillingEndpointTest.php</code></li></ul></div>
     </div>
-    <footer>US2 · Lớp gói cước tạm (plan entitlements) · branch feature/plan-entitlements · PR #7</footer>
+    <footer>US2 · Gói cước & hạn mức · PR #7 (lớp quyền hạn) · PR #9 (Shopify Billing API) · tạm dùng Billing API thay Managed Pricing</footer>
   </div>
 </body>
 </html>
