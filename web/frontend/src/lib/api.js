@@ -1,9 +1,11 @@
 import { hasAppBridge } from './shopify';
 
 export class ApiError extends Error {
-    constructor(message, status) {
+    constructor(message, status, data = {}) {
         super(message);
         this.status = status;
+        this.code = data.code; // vd 'plan_limit_exceeded'
+        this.data = data; // toàn bộ body lỗi (limit, max, resets_at, upgrade_url...)
     }
 }
 
@@ -36,7 +38,7 @@ export async function api(path, { method = 'GET', body, query } = {}, retried = 
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new ApiError(data.message || data.error || `Lỗi ${res.status}`, res.status);
+        throw new ApiError(data.message || data.error || `Lỗi ${res.status}`, res.status, data);
     }
     return data;
 }

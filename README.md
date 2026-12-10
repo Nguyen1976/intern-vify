@@ -87,6 +87,17 @@ createdb shopify_app                 # hoặc tạo bằng công cụ bạn quen
 php artisan migrate                  # vẫn ở web/backend
 ```
 
+### Lưu ý cho Windows
+
+- **PostgreSQL bắt buộc có mật khẩu**: bộ cài trên Windows không cho kết nối local không mật khẩu như Homebrew trên macOS, nên phải điền `DB_PASSWORD`.
+- **PHP cần bộ chứng chỉ CA**: PHP cài trên Windows (winget, zip) thường không có, gọi Shopify sẽ lỗi `cURL error 60` và OAuth báo "Không hoàn tất được xác thực".
+  Mở file `php.ini` (xem bằng `php --ini`), sửa hai dòng sau trỏ tới một file CA bundle, ví dụ bản đi kèm Git for Windows:
+
+  ```ini
+  curl.cainfo = "C:\Program Files\Git\usr\ssl\certs\ca-bundle.crt"
+  openssl.cafile = "C:\Program Files\Git\usr\ssl\certs\ca-bundle.crt"
+  ```
+
 ## Chạy dev
 
 Ở thư mục gốc:
@@ -108,6 +119,15 @@ thì cần URL cố định (Tailscale Funnel, ngrok static domain...) và URL �
 # Funnel/ngrok của bạn phải trỏ vào cổng 8000 trên máy
 TUNNEL_URL=https://<domain-cua-ban>:8000 npm run dev:tunnel
 ```
+
+Trên Windows (PowerShell):
+
+```powershell
+$env:TUNNEL_URL="https://<domain-cua-ban>:8000"; npm run dev:tunnel
+```
+
+Tham số thêm được chuyển tiếp cho CLI, ví dụ `npm run dev:tunnel -- --config shopify.app.local.toml`.
+Với Tailscale Funnel: `tailscale funnel --bg 8000` (mở cổng 443 công khai, chuyển vào `127.0.0.1:8000`).
 
 `dev:tunnel` bật `--dns-result-order=ipv4first` để proxy của CLI nghe trên `127.0.0.1:8000`
 (mặc định Node nghe trên `::1`, tunnel trỏ vào IPv4 sẽ báo 502).

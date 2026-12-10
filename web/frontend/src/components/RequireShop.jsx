@@ -40,6 +40,7 @@ export default function RequireShop() {
                     Trang chủ
                 </a>
                 <a href="/products">Sản phẩm</a>
+                <a href="/billing">Gói cước</a>
             </ui-nav-menu>
             <Outlet context={{ shop }} />
         </>

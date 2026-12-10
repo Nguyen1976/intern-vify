@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import UsageSummary from '../components/billing/UsageSummary';
 import { api } from '../lib/api';
 import { useApi } from '../lib/useApi';
 
@@ -28,6 +29,8 @@ export default function HomePage() {
 
             {error && <s-banner tone="critical">{error.message}</s-banner>}
 
+            <UsageSummary />
+
             <s-section heading="Thông tin shop">
                 {loading && !shop ? (
                     <s-spinner accessibilityLabel="Đang tải" />
@@ -38,7 +41,7 @@ export default function HomePage() {
                         <s-paragraph>Email: {shop.email ?? '—'}</s-paragraph>
                         <s-paragraph>Tiền tệ: {shop.currency_code} · Múi giờ: {shop.iana_timezone}</s-paragraph>
                         <s-paragraph>
-                            Gói: {shop.plan_name ?? '—'}{' '}
+                            Gói Shopify của cửa hàng: {shop.plan_name ?? '—'}{' '}
                             {shop.plan_partner_development && <s-badge tone="info">Dev store</s-badge>}
                         </s-paragraph>
                         <s-paragraph tone="subdued">
