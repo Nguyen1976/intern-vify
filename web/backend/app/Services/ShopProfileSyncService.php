@@ -84,6 +84,7 @@ class ShopProfileSyncService
             Log::error('Shopify shop query failed', [
                 'shop' => $shop->name,
                 'status' => $response['status'] ?? null,
+                'errors' => $this->toArray($response['errors']),
                 'body' => $this->toArray($response['body'] ?? null),
             ]);
             throw new RuntimeException('Không lấy được thông tin shop từ Shopify');
@@ -92,7 +93,10 @@ class ShopProfileSyncService
         return $this->toArray($response['body'])['data']['shop'] ?? null;
     }
 
-    /** Package trả body dạng object ResponseAccess, chuyển về mảng thuần */
+    /**
+     * Package trả body dạng object ResponseAccess, chuyển về mảng thuần.
+     * Khi request lỗi (401, 403...), body có thể chỉ là chuỗi thông báo: giữ lại trong `message`.
+     */
     private function toArray(mixed $value): array
     {
         if (is_array($value)) {
@@ -101,7 +105,14 @@ class ShopProfileSyncService
         if (is_object($value) && method_exists($value, 'toArray')) {
             return $value->toArray();
         }
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
 
-        return json_decode(json_encode($value), true) ?? [];
+            return is_array($decoded) ? $decoded : ['message' => $value];
+        }
+
+        $decoded = json_decode(json_encode($value), true);
+
+        return is_array($decoded) ? $decoded : [];
     }
 }
