@@ -31,6 +31,13 @@ return [
     // (admin.shopify.com/store/{store}/charges/{app}/pricing_plans) chỉ có khi US2 bật Managed Pricing.
     'upgrade_url' => null,
 
+    // Có tính charge thử (`test: true`) là gói thật không. Dev store chỉ tạo được charge thử → bật ở dev.
+    // Production phải false: một charge thử (do bug/nhầm cấu hình) không được mở khoá gói trả phí.
+    'accept_test_charges' => (bool) env('PLANS_ACCEPT_TEST_CHARGES', env('APP_ENV') !== 'production'),
+
+    // Bao lâu thì đồng bộ lại gói từ Shopify khi chủ shop mở trang billing (giây). Webhook vẫn sync ngay.
+    'sync_max_age' => 600,
+
     'allow_manual_override' => (bool) env('PLANS_ALLOW_MANUAL_OVERRIDE', env('APP_ENV') === 'local'),
 
     'plans' => [

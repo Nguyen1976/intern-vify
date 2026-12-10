@@ -24,6 +24,7 @@ class ShopPlan extends Model
             'source' => PlanSource::class,
             'period_start' => 'datetime',
             'period_end' => 'datetime',
+            'synced_at' => 'datetime',
         ];
     }
 
