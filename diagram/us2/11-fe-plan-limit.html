@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>US2 · FE xử lý lỗi 402 plan_limit_exceeded</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5; --color-ink: #2d3142; --color-muted: #4f5d75; --color-soft: #7a8399;
+      --color-accent: #eb6c36; --color-link: #2e5aa8; --color-rule: rgba(45,49,66,0.12);
+      --font-sans: 'Geist', 'Noto Sans', system-ui, sans-serif;
+      --font-prose: 'Noto Sans', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); padding: 3rem 2rem; }
+    .frame { max-width: 1100px; margin: 0 auto; }
+    nav { font-family: var(--font-mono); font-size: 0.7rem; color: var(--color-soft); margin-bottom: 2rem; line-height: 1.8; }
+    nav a { color: var(--color-muted); text-decoration: none; padding: 0 0.15rem; }
+    nav a.cur { color: var(--color-accent); border-bottom: 1px solid var(--color-accent); }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 0.75rem; }
+    .intro { font-family: var(--font-prose); font-size: 0.92rem; color: var(--color-muted); max-width: 760px; line-height: 1.6; margin-bottom: 1.5rem; }
+    .diagram { overflow-x: auto; }
+    svg { width: 100%; min-width: 860px; display: block; }
+    .notes { display: grid; grid-template-columns: 1.4fr 0.9fr; gap: 1.25rem; margin-top: 2rem; }
+    .notes.work { grid-template-columns: 1fr 1fr; margin-top: 1.25rem; }
+    .card.fe { border-top: 2px solid var(--color-link); }
+    .card.be { border-top: 2px solid var(--color-muted); }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 0.45rem; vertical-align: 1px; }
+    .dot.fe { background: var(--color-link); }
+    .dot.be { background: var(--color-muted); }
+    .card.api { margin-top: 1.25rem; }
+    .api-h { font-family: var(--font-prose); font-size: 0.84rem; font-weight: 600; margin: 0.9rem 0 0.4rem; }
+    .api-h:first-of-type { margin-top: 0; }
+    .card pre { font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.55; color: var(--color-ink); background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: 4px; padding: 0.75rem 0.9rem; overflow-x: auto; }
+    .card { background: #ffffff; border: 1px solid var(--color-rule); border-radius: 6px; padding: 1.25rem; }
+    .card .eyebrow { margin-bottom: 0.75rem; }
+    .card ol, .card ul { font-family: var(--font-prose); font-size: 0.86rem; line-height: 1.6; padding-left: 1.2rem; color: var(--color-ink); }
+    .card li + li { margin-top: 0.35rem; }
+    code { font-family: var(--font-mono); font-size: 0.78rem; color: var(--color-muted); }
+    footer { margin-top: 2rem; padding-top: 0.75rem; border-top: 1px solid var(--color-rule); font-family: var(--font-mono); font-size: 0.66rem; color: var(--color-soft); }
+    @media (max-width: 760px) { .notes, .notes.work { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <nav><a href="index.html" title="Tất cả">Tất cả</a> · <a href="00-architecture.html" title="00 · Kiến trúc tổng thể">00 · Kiến trúc tổng thể</a> · <a href="01-shop-plan.html" title="01 · Gói của shop · plan:set">01 · Gói của shop · plan:set</a> · <a href="02-quota-consume-refund.html" title="02 · Trừ lượt &amp; hoàn lượt">02 · Trừ lượt &amp; hoàn lượt</a> · <a href="03-quota-race.html" title="03 · Tranh lượt cuối → 402">03 · Tranh lượt cuối → 402</a> · <a href="04-items-per-action.html" title="04 · Trần items mỗi lần">04 · Trần items mỗi lần</a> · <a href="05-billing-endpoint.html" title="05 · GET /api/billing">05 · GET /api/billing</a> · <a href="06-upgrade.html" title="06 · Nâng gói qua Billing API">06 · Nâng gói qua Billing API</a> · <a href="07-plan-sync.html" title="07 · Đồng bộ gói từ Shopify">07 · Đồng bộ gói từ Shopify</a> · <a href="08-billing-cycle.html" title="08 · Đếm lượt theo chu kỳ">08 · Đếm lượt theo chu kỳ</a> · <a href="09-return-after-approval.html" title="09 · Quay về sau khi duyệt">09 · Quay về sau khi duyệt</a> · <a href="10-downgrade-free.html" title="10 · Hạ về Free">10 · Hạ về Free</a> · <a href="11-fe-plan-limit.html" class="cur" title="11 · FE xử lý lỗi 402">11 · FE xử lý lỗi 402</a></nav>
+    <p class="eyebrow">US2 · Sequence</p>
+    <h1>FE xử lý lỗi 402 plan_limit_exceeded</h1>
+    <p class="intro">Dùng chung cho mọi US sau (sửa đơn, thao tác hàng loạt…): BE chỉ gắn middleware lên route, FE chỉ cần bắt một mã lỗi và dùng một component.</p>
+    <div class="diagram">
+    <svg viewBox="0 48 880 584" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="11-fe-plan-limit-title 11-fe-plan-limit-desc">
+      <title id="11-fe-plan-limit-title">FE xử lý lỗi 402 plan_limit_exceeded</title>
+      <desc id="11-fe-plan-limit-desc">Một trang tính năng bất kỳ gọi API qua hàm api(); route có middleware hạn mức trả 402 plan_limit_exceeded; api() ném ApiError kèm code và dữ liệu lỗi; trang hiện banner hạn mức với nút nâng gói dẫn tới trang /billing, còn lỗi khác thì hiện toast như thường.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+      </defs>
+      <rect x="0" y="48" width="880" height="584" fill="#f5f5f5"/>
+      <rect x="56" y="320" width="768" height="216" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <rect x="56" y="320" width="44" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="78" y="332" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">ALT</text>
+      <rect x="64" y="343" width="202" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="68" y="352" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[error.code = plan_limit_exceeded]</text>
+      <line x1="64" y1="456" x2="816" y2="456" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+      <rect x="64" y="467" width="68" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="68" y="476" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[lỗi khác]</text>
+      <line x1="120" y1="128" x2="120" y2="560" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="333.333" y1="128" x2="333.333" y2="560" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="546.667" y1="128" x2="546.667" y2="560" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="760" y1="128" x2="760" y2="560" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="120" y1="176" x2="330.333" y2="176" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="176.667" y="156" width="100" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="226.667" y="165" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">API(&#x27;/ORDERS/…&#x27;)</text>
+      <line x1="333.333" y1="216" x2="543.667" y2="216" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <rect x="406" y="196" width="68" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="440" y="205" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">POST + JWT</text>
+      <line x1="546.667" y1="256" x2="336.333" y2="256" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <rect x="384" y="236" width="112" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="440" y="245" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">402 LIMIT_EXCEEDED</text>
+      <line x1="333.333" y1="296" x2="123" y2="296" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <rect x="182.667" y="276" width="88" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="226.667" y="285" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">THROW APIERROR</text>
+      <path d="M 120,376 H 148 Q 156,376 156,384 V 388 Q 156,396 148,396 H 123" fill="none" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <rect x="164" y="380" width="96" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="212" y="389" fill="#eb6c36" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">PLANLIMITBANNER</text>
+      <line x1="120" y1="432" x2="757" y2="432" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <rect x="186.667" y="412" width="80" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="226.667" y="421" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">NÚT NÂNG GÓI</text>
+      <path d="M 120,496 H 148 Q 156,496 156,504 V 508 Q 156,516 148,516 H 123" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="164" y="500" width="84" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="206" y="509" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TOAST MESSAGE</text>
+      <rect x="44.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="44.0" y="72" width="152" height="56" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <rect x="52.0" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(235,108,54,0.50)" stroke-width="0.8"/>
+      <text x="66" y="89" fill="#eb6c36" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FE</text>
+      <text x="120" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Trang tính năng</text>
+      <text x="120" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">vd sửa đơn (US khác)</text>
+      <rect x="257.33333333333337" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="257.33333333333337" y="72" width="152" height="56" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+      <rect x="265.33333333333337" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(122,131,153,0.40)" stroke-width="0.8"/>
+      <text x="279.333" y="89" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FE</text>
+      <text x="333.333" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">api()</text>
+      <text x="333.333" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">lib/api.js</text>
+      <rect x="470.66666666666674" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="470.66666666666674" y="72" width="152" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="478.66666666666674" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+      <text x="492.667" y="89" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MW</text>
+      <text x="546.667" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Route + plan.quota</text>
+      <text x="546.667" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Laravel middleware</text>
+      <rect x="684.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="684.0" y="72" width="152" height="56" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+      <rect x="692.0" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(122,131,153,0.40)" stroke-width="0.8"/>
+      <text x="706" y="89" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FE</text>
+      <text x="760" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Trang /billing</text>
+      <text x="760" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">upgrade_url</text>
+      <line x1="32" y1="584" x2="848" y2="584" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <text x="32" y="604" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+      <rect x="104" y="600" width="14" height="10" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <text x="124" y="608" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Trọng tâm</text>
+      <rect x="191" y="600" width="14" height="10" rx="2" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+      <text x="211" y="608" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Lối vào / người gọi</text>
+      <line x1="326" y1="605" x2="352" y2="605" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <text x="360" y="608" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">HTTP / GraphQL</text>
+      <line x1="451" y1="605" x2="477" y2="605" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="485" y="608" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Gọi nội bộ</text>
+      <line x1="557" y1="605" x2="583" y2="605" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <text x="591" y="608" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Trả về</text>
+      <line x1="643" y1="605" x2="669" y2="605" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="677" y="608" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Kết quả chính</text>
+      <rect x="763" y="597" width="24" height="16" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="767" y="608" fill="#4f5d75" font-size="6.5" font-family="'Geist Mono', monospace">ALT</text>
+      <text x="793" y="608" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Rẽ nhánh / lặp</text>
+    </svg>
+    </div>
+    <div class="notes">
+      <div class="card"><p class="eyebrow">Đọc theo thứ tự</p><ol><li>Middleware trả 402 trước khi controller chạy (và hoàn lượt nếu đã trừ) — xem <a href="02-quota-consume-refund.html">02</a>, <a href="03-quota-race.html">03</a>, <a href="04-items-per-action.html">04</a>.</li><li>402 không phải lỗi đăng nhập: <code>api()</code> không lấy token mới, không thử lại.</li><li>Hạn mức thứ ba <code>max_visible_orders</code> không trả 402: BE tự cắt danh sách đơn còn 50 đơn gần nhất.</li></ol></div>
+      <div class="card"><p class="eyebrow">Code liên quan · web/backend</p><ul><li><code>app/Billing/PlanLimitExceeded.php (render)</code></li><li><code>app/Http/Middleware/EnforcePlanQuota.php</code></li><li><code>app/Http/Middleware/EnforceItemsPerAction.php</code></li><li><code>config/plans.php (upgrade_url)</code></li><li><code>tests/Feature/PlanLimitMiddlewareTest.php</code></li></ul></div>
+    </div>
+    <div class="notes work"><div class="card fe"><p class="eyebrow"><span class="dot fe"></span>FE làm · web/frontend</p><ul><li>Sửa <code>lib/api.js</code>: <code>ApiError</code> giữ thêm <code>code</code> và cả body (<code>data</code>). Hiện chỉ có <code>message</code>, <code>status</code> nên chưa phân biệt được 402.</li><li>Component dùng chung <code>PlanLimitBanner</code> (nhận <code>error.data</code>): hiện <code>message</code> (server đã viết sẵn tiếng Việt); có <code>resets_at</code> → thêm "Lượt sẽ được làm mới lúc …"; nút "Nâng gói" → <code>navigate(upgrade_url)</code> (đường dẫn trong app, <b>không</b> dùng <code>_top</code>).</li><li>Hai dạng 402: có <code>used</code>/<code>resets_at</code> (hết lượt trong kỳ) và không có (vượt trần items mỗi lần → gợi ý "giảm số lượng").</li><li>Danh sách đơn: khi <code>plan.limits.max_visible_orders</code> khác <code>null</code> → chú thích "Gói Free chỉ xem 50 đơn gần nhất" + link nâng gói.</li><li>Tuỳ chọn: hiện tóm tắt lượt dùng nhỏ trên trang chủ từ <code>GET /api/billing</code> (ghi rõ đây là gói của <b>app</b>, khác <code>plan_name</code> gói Shopify của cửa hàng).</li></ul></div><div class="card be"><p class="eyebrow"><span class="dot be"></span>BE làm · web/backend</p><ul><li>Middleware đã có. US khác chỉ gắn lên route của tính năng: <code>plan.quota:order_edits_per_month</code> (đếm lượt) và <code>plan.items:line_items</code> (trần items); lọc danh sách đơn bằng <code>Entitlements::limit($shop, PlanLimit::MaxVisibleOrders)</code>.</li></ul></div></div>
+    <div class="card api"><p class="eyebrow">Hợp đồng API · request &amp; response</p><p class="api-h">Hết lượt trong kỳ (plan.quota)</p><pre>HTTP 402
+{
+  &quot;message&quot;: &quot;Gói Free chỉ cho phép tối đa 50 lượt chỉnh sửa đơn hàng mỗi tháng. Bạn đã dùng 50/50. Nâng cấp gói để tiếp tục hoặc chờ sang kỳ mới.&quot;,
+  &quot;code&quot;: &quot;plan_limit_exceeded&quot;,
+  &quot;limit&quot;: &quot;order_edits_per_month&quot;,
+  &quot;plan&quot;: { &quot;key&quot;: &quot;free&quot;, &quot;name&quot;: &quot;Free&quot; },
+  &quot;max&quot;: 50,
+  &quot;requested&quot;: 1,
+  &quot;used&quot;: 50,                                   // chỉ có ở hạn mức đếm theo kỳ
+  &quot;resets_at&quot;: &quot;2027-01-01T00:00:00+00:00&quot;,     // chỉ có ở hạn mức đếm theo kỳ
+  &quot;upgrade_url&quot;: &quot;/billing&quot;
+}</pre><p class="api-h">Vượt trần items mỗi lần (plan.items)</p><pre>HTTP 402
+{
+  &quot;message&quot;: &quot;Gói Free chỉ cho phép tối đa 10 items trong một lần thao tác, bạn đang yêu cầu 12. Hãy giảm số lượng hoặc nâng cấp gói.&quot;,
+  &quot;code&quot;: &quot;plan_limit_exceeded&quot;,
+  &quot;limit&quot;: &quot;max_items_per_action&quot;,
+  &quot;plan&quot;: { &quot;key&quot;: &quot;free&quot;, &quot;name&quot;: &quot;Free&quot; },
+  &quot;max&quot;: 10,
+  &quot;requested&quot;: 12,
+  &quot;upgrade_url&quot;: &quot;/billing&quot;                     // KHÔNG có used / resets_at
+}</pre></div>
+    <footer>US2 · Gói cước & hạn mức · PR #7 (lớp quyền hạn) · PR #9 (Shopify Billing API) · tạm dùng Billing API thay Managed Pricing</footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>US2 · Quay về sau khi duyệt: charge_id → làm mới → thử lại</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5; --color-ink: #2d3142; --color-muted: #4f5d75; --color-soft: #7a8399;
+      --color-accent: #eb6c36; --color-link: #2e5aa8; --color-rule: rgba(45,49,66,0.12);
+      --font-sans: 'Geist', 'Noto Sans', system-ui, sans-serif;
+      --font-prose: 'Noto Sans', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); padding: 3rem 2rem; }
+    .frame { max-width: 1100px; margin: 0 auto; }
+    nav { font-family: var(--font-mono); font-size: 0.7rem; color: var(--color-soft); margin-bottom: 2rem; line-height: 1.8; }
+    nav a { color: var(--color-muted); text-decoration: none; padding: 0 0.15rem; }
+    nav a.cur { color: var(--color-accent); border-bottom: 1px solid var(--color-accent); }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 0.75rem; }
+    .intro { font-family: var(--font-prose); font-size: 0.92rem; color: var(--color-muted); max-width: 760px; line-height: 1.6; margin-bottom: 1.5rem; }
+    .diagram { overflow-x: auto; }
+    svg { width: 100%; min-width: 860px; display: block; }
+    .notes { display: grid; grid-template-columns: 1.4fr 0.9fr; gap: 1.25rem; margin-top: 2rem; }
+    .notes.work { grid-template-columns: 1fr 1fr; margin-top: 1.25rem; }
+    .card.fe { border-top: 2px solid var(--color-link); }
+    .card.be { border-top: 2px solid var(--color-muted); }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 0.45rem; vertical-align: 1px; }
+    .dot.fe { background: var(--color-link); }
+    .dot.be { background: var(--color-muted); }
+    .card.api { margin-top: 1.25rem; }
+    .api-h { font-family: var(--font-prose); font-size: 0.84rem; font-weight: 600; margin: 0.9rem 0 0.4rem; }
+    .api-h:first-of-type { margin-top: 0; }
+    .card pre { font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.55; color: var(--color-ink); background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: 4px; padding: 0.75rem 0.9rem; overflow-x: auto; }
+    .card { background: #ffffff; border: 1px solid var(--color-rule); border-radius: 6px; padding: 1.25rem; }
+    .card .eyebrow { margin-bottom: 0.75rem; }
+    .card ol, .card ul { font-family: var(--font-prose); font-size: 0.86rem; line-height: 1.6; padding-left: 1.2rem; color: var(--color-ink); }
+    .card li + li { margin-top: 0.35rem; }
+    code { font-family: var(--font-mono); font-size: 0.78rem; color: var(--color-muted); }
+    footer { margin-top: 2rem; padding-top: 0.75rem; border-top: 1px solid var(--color-rule); font-family: var(--font-mono); font-size: 0.66rem; color: var(--color-soft); }
+    @media (max-width: 760px) { .notes, .notes.work { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <nav><a href="index.html" title="Tất cả">Tất cả</a> · <a href="00-architecture.html" title="00 · Kiến trúc tổng thể">00 · Kiến trúc tổng thể</a> · <a href="01-shop-plan.html" title="01 · Gói của shop · plan:set">01 · Gói của shop · plan:set</a> · <a href="02-quota-consume-refund.html" title="02 · Trừ lượt &amp; hoàn lượt">02 · Trừ lượt &amp; hoàn lượt</a> · <a href="03-quota-race.html" title="03 · Tranh lượt cuối → 402">03 · Tranh lượt cuối → 402</a> · <a href="04-items-per-action.html" title="04 · Trần items mỗi lần">04 · Trần items mỗi lần</a> · <a href="05-billing-endpoint.html" title="05 · GET /api/billing">05 · GET /api/billing</a> · <a href="06-upgrade.html" title="06 · Nâng gói qua Billing API">06 · Nâng gói qua Billing API</a> · <a href="07-plan-sync.html" title="07 · Đồng bộ gói từ Shopify">07 · Đồng bộ gói từ Shopify</a> · <a href="08-billing-cycle.html" title="08 · Đếm lượt theo chu kỳ">08 · Đếm lượt theo chu kỳ</a> · <a href="09-return-after-approval.html" class="cur" title="09 · Quay về sau khi duyệt">09 · Quay về sau khi duyệt</a> · <a href="10-downgrade-free.html" title="10 · Hạ về Free">10 · Hạ về Free</a> · <a href="11-fe-plan-limit.html" title="11 · FE xử lý lỗi 402">11 · FE xử lý lỗi 402</a></nav>
+    <p class="eyebrow">US2 · Sequence</p>
+    <h1>Quay về sau khi duyệt: charge_id → làm mới → thử lại</h1>
+    <p class="intro">Chủ shop quay về app có thể <b>trước</b> khi webhook kịp tới, nên lần làm mới đầu tiên có thể vẫn thấy gói cũ. FE thử lại vài lần thay vì kết luận ngay. Bỏ ngang hoặc từ chối trang duyệt thì gói giữ nguyên — đó không phải lỗi.</p>
+    <div class="diagram">
+    <svg viewBox="0 48 880 624" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="09-return-after-approval-title 09-return-after-approval-desc">
+      <title id="09-return-after-approval-title">Quay về sau khi duyệt: charge_id → làm mới → thử lại</title>
+      <desc id="09-return-after-approval-desc">Shopify đưa chủ shop về trang /billing kèm charge_id; trang gọi GET /api/billing?refresh=1 để BE đồng bộ gói, lặp lại tối đa 5 lần cách nhau 2 giây cho tới khi gói trả về khớp gói đang chờ; khớp thì báo thành công và xoá charge_id khỏi URL, hết lượt thử thì chỉ hiện thông báo nhẹ, không báo lỗi.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        <marker id="arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
+      </defs>
+      <rect x="0" y="48" width="880" height="624" fill="#f5f5f5"/>
+      <rect x="269.333" y="248" width="554.667" height="208" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <rect x="269.333" y="248" width="44" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="291.333" y="260" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">LOOP</text>
+      <rect x="277.333" y="271" width="258" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="281.333" y="280" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[gói ≠ pending · tối đa 5 lần · cách 2 giây]</text>
+      <rect x="269.333" y="480" width="248" height="96" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <rect x="269.333" y="480" width="44" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="291.333" y="492" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">OPT</text>
+      <rect x="277.333" y="503" width="152" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="281.333" y="512" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.04em">[data.plan.key = pending]</text>
+      <line x1="120" y1="128" x2="120" y2="600" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="333.333" y1="128" x2="333.333" y2="600" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="546.667" y1="128" x2="546.667" y2="600" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="760" y1="128" x2="760" y2="600" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="120" y1="176" x2="330.333" y2="176" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <rect x="162.667" y="156" width="128" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="226.667" y="165" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">VỀ /BILLING?CHARGE_ID</text>
+      <path d="M 333.333,208 H 361.333 Q 369.333,208 369.333,216 V 220 Q 369.333,228 361.333,228 H 336.333" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="377.333" y="212" width="140" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="447.333" y="221" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ĐỌC CHARGE_ID · PENDING</text>
+      <line x1="333.333" y1="312" x2="543.667" y2="312" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <rect x="396" y="292" width="88" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="440" y="301" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">GET ?REFRESH=1</text>
+      <line x1="546.667" y1="352" x2="757" y2="352" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="619.333" y="332" width="68" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="653.333" y="341" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SYNC(SHOP)</text>
+      <line x1="760" y1="392" x2="549.667" y2="392" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <rect x="613.333" y="372" width="80" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="653.333" y="381" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">GÓI HIỆN TẠI</text>
+      <line x1="546.667" y1="432" x2="336.333" y2="432" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <rect x="412" y="412" width="56" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="440" y="421" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">200 DATA</text>
+      <path d="M 333.333,536 H 361.333 Q 369.333,536 369.333,544 V 548 Q 369.333,556 361.333,556 H 336.333" fill="none" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <rect x="377.333" y="540" width="128" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="441.333" y="549" fill="#eb6c36" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">TOAST · XOÁ CHARGE_ID</text>
+      <rect x="44.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="44.0" y="72" width="152" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <rect x="52.0" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+      <text x="66" y="89" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+      <text x="120" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Shopify</text>
+      <text x="120" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">trang duyệt charge</text>
+      <rect x="257.33333333333337" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="257.33333333333337" y="72" width="152" height="56" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <rect x="265.33333333333337" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(235,108,54,0.50)" stroke-width="0.8"/>
+      <text x="279.333" y="89" fill="#eb6c36" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FE</text>
+      <text x="333.333" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Trang /billing</text>
+      <text x="333.333" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">FE · BillingPage</text>
+      <rect x="470.66666666666674" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="470.66666666666674" y="72" width="152" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="478.66666666666674" y="80" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+      <text x="492.667" y="89" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+      <text x="546.667" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">BillingController</text>
+      <text x="546.667" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">show(?refresh=1)</text>
+      <rect x="684.0" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="684.0" y="72" width="152" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="692.0" y="80" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+      <text x="708" y="89" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SYNC</text>
+      <text x="760" y="106" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">ShopifyPlanSync</text>
+      <text x="760" y="121" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">sync(shop)</text>
+      <line x1="32" y1="624" x2="848" y2="624" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <text x="32" y="644" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+      <rect x="104" y="640" width="14" height="10" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+      <text x="124" y="648" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Trọng tâm</text>
+      <rect x="191" y="640" width="14" height="10" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <text x="211" y="648" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Shopify / ngoài</text>
+      <line x1="307" y1="645" x2="333" y2="645" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <text x="341" y="648" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">HTTP / GraphQL</text>
+      <line x1="432" y1="645" x2="458" y2="645" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="466" y="648" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Gọi nội bộ</text>
+      <line x1="538" y1="645" x2="564" y2="645" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <text x="572" y="648" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Trả về</text>
+      <line x1="624" y1="645" x2="650" y2="645" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <text x="658" y="648" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Kết quả chính</text>
+      <rect x="744" y="637" width="24" height="16" rx="2" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <text x="748" y="648" fill="#4f5d75" font-size="6.5" font-family="'Geist Mono', monospace">ALT</text>
+      <text x="774" y="648" fill="#4f5d75" font-size="8.5" font-family="'Geist', sans-serif">Rẽ nhánh / lặp</text>
+    </svg>
+    </div>
+    <div class="notes">
+      <div class="card"><p class="eyebrow">Đọc theo thứ tự</p><ol><li>URL quay về: <code>admin.shopify.com/store/{store}/apps/{app}/billing?charge_id=…</code> (BE-9). Shopify Admin mở app trong iframe ở đúng trang <code>/billing</code>, kèm <code>charge_id</code>.</li><li><code>?refresh=1</code> buộc BE hỏi lại Shopify ngay (bỏ qua mốc 600 giây). BE hỏi <code>activeSubscriptions</code> nên dù webhook chưa tới, subscription đã ACTIVE vẫn được ghi.</li><li>Vì sao vẫn cần thử lại: ngay sau khi duyệt, Shopify có thể chưa kịp chuyển subscription sang ACTIVE.</li><li>Hết 5 lần vẫn chưa khớp → chủ shop có thể đã từ chối/bỏ ngang, hoặc Shopify chậm. Không báo lỗi; webhook tới sau vẫn sẽ cập nhật gói, lần mở trang sau sẽ thấy.</li></ol></div>
+      <div class="card"><p class="eyebrow">Code liên quan · web/backend</p><ul><li><code>app/Billing/ShopifyBilling.php (returnUrl)</code></li><li><code>config/plans.php (billing.return_path)</code></li><li><code>app/Http/Controllers/Api/BillingController.php (show)</code></li><li><code>app/Billing/ShopifyPlanSync.php</code></li><li><code>tests/Feature/BillingSubscribeTest.php</code></li></ul></div>
+    </div>
+    <div class="notes work"><div class="card fe"><p class="eyebrow"><span class="dot fe"></span>FE làm · web/frontend</p><ul><li>Khi <code>BillingPage</code> mở và URL có <code>charge_id</code> → chế độ "đang xác nhận": banner info "Đang xác nhận thanh toán với Shopify…", ẩn nút đổi gói.</li><li>Gọi <code>api('/billing', { query: { refresh: 1 } })</code>, so <code>data.plan.key</code> với <code>sessionStorage['billing.pending_plan']</code>. Chưa khớp → chờ 2 giây gọi lại, tối đa 5 lần.</li><li>Khớp → toast "Đã chuyển sang gói Pro", xoá <code>pending_plan</code>, bỏ <code>charge_id</code> khỏi URL (<code>navigate('/billing', { replace: true })</code>), vẽ trang theo data mới.</li><li>Hết 5 lần → banner nhẹ "Chưa thấy gói mới. Nếu bạn đã duyệt, hãy tải lại sau ít phút." (tone info, không phải critical), xoá <code>pending_plan</code>.</li><li>Không có <code>pending_plan</code> (vd mở lại link cũ) → gọi <code>?refresh=1</code> một lần rồi vẽ bình thường, không thử lại.</li></ul></div><div class="card be"><p class="eyebrow"><span class="dot be"></span>BE làm · web/backend</p><ul><li>Xong (BE-9 <code>return_path = /billing</code>; BE-5 <code>?refresh=1</code>). BE không đọc <code>charge_id</code> — gói luôn lấy từ <code>activeSubscriptions</code>.</li></ul></div></div>
+    <div class="card api"><p class="eyebrow">Hợp đồng API · request &amp; response</p><p class="api-h">GET /api/billing?refresh=1 → 200</p><pre>Cùng JSON với 05. FE chỉ cần so data.plan.key với gói đang chờ.</pre></div>
+    <footer>US2 · Gói cước & hạn mức · PR #7 (lớp quyền hạn) · PR #9 (Shopify Billing API) · tạm dùng Billing API thay Managed Pricing</footer>
+  </div>
+</body>
+</html>
