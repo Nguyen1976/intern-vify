@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Log;
 /**
  * Đọc / đặt gói hiện tại của shop — chỗ DUY NHẤT chạm vào bảng shop_plans.
  *
- * Đây là phần "nguồn gói": hiện tại là nguồn TẠM (mặc định Free + đặt tay bằng plan:set).
- * Khi US2 xong, đồng bộ Shopify cũng chỉ gọi set(..., PlanSource::Shopify) — code nơi khác không đổi.
+ * Hai nguồn gói ghi vào đây: đặt tay bằng plan:set (chỉ local) và đồng bộ từ Shopify
+ * (ShopifyPlanSync → set(..., PlanSource::Shopify)). Code nơi khác chỉ đọc qua Entitlements.
  */
 class ShopPlans
 {
@@ -36,21 +36,34 @@ class ShopPlans
         );
     }
 
-    /** Đặt gói cho shop; trả về dòng sau khi cập nhật. */
-    public function set(User $shop, Plan $plan, PlanSource $source): ShopPlan
+    /**
+     * Đặt gói cho shop; trả về dòng sau khi cập nhật.
+     * $attributes: cột phụ ghi cùng lúc (vd shopify_subscription_id, synced_at — BE-5).
+     */
+    public function set(User $shop, Plan $plan, PlanSource $source, array $attributes = []): ShopPlan
     {
         $record = $this->record($shop);
         $previous = $record->plan;
+        $previousSource = $record->source;
 
-        $record->update(['plan' => $plan, 'source' => $source]);
+        $record->update(['plan' => $plan, 'source' => $source] + $attributes);
 
-        Log::info('billing.plan_changed', [
-            'shop' => $shop->name,
-            'from' => $previous->value,
-            'to' => $plan->value,
-            'source' => $source->value,
-        ]);
+        // Chỉ log khi gói/nguồn thật sự đổi — sync định kỳ ra cùng kết quả thì không làm rác log
+        if ($previous !== $plan || $previousSource !== $source) {
+            Log::info('billing.plan_changed', [
+                'shop' => $shop->name,
+                'from' => $previous->value,
+                'to' => $plan->value,
+                'source' => $source->value,
+            ]);
+        }
 
         return $record;
+    }
+
+    /** Ghi nhận vừa đồng bộ xong mà không đổi gói (vd gói Shopify không nhận ra được). */
+    public function touchSynced(User $shop): void
+    {
+        $this->record($shop)->update(['synced_at' => now()]);
     }
 }

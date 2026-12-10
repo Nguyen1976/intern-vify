@@ -7,7 +7,7 @@ use App\Gdpr\GdprSubject;
 use App\Models\User;
 
 /**
- * users (bản ghi shop của package: domain, token, charges...) — xoá CỨNG (forceDelete), không phải soft delete.
+ * users (bản ghi shop của package: domain, token...; shop_plans/plan_usages xoá theo cascade) — xoá CỨNG (forceDelete), không phải soft delete.
  * Đăng ký CUỐI CÙNG trong config: các nguồn khác cần shopUserId trước khi bản ghi này biến mất.
  */
 class ShopRecordSource implements CustomerDataSource
@@ -35,7 +35,6 @@ class ShopRecordSource implements CustomerDataSource
             return 0;
         }
 
-        $shop->charges()->withTrashed()->forceDelete(); // bảng charges của package (billing)
         $shop->forceDelete();
 
         return 1;

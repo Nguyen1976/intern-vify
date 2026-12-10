@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Webhooks;
 
+use App\Billing\ShopifyPlanSync;
 use App\Models\AppSubscription;
 use App\Models\ShopProfile;
 use App\Models\User;
@@ -17,10 +18,13 @@ use Illuminate\Support\Facades\Log;
  *  - payload có admin_graphql_api_shop_id nằm trong body ĐÃ KÝ → đối chiếu được đúng shop (lớp 1);
  *  - payload có updated_at phía Shopify → bỏ được webhook tới trễ/sai thứ tự (lớp 2);
  *  - shop có thể đã gỡ app (gói chuyển CANCELLED khi gỡ) → không còn token để hỏi GraphQL.
+ *
+ * Sau khi lưu, nếu shop còn cài app thì ĐỒNG BỘ GÓI (US2 · BE-5): hỏi lại GraphQL activeSubscriptions
+ * rồi cập nhật shop_plans — gói/hạn mức đổi ngay khi chủ shop duyệt charge, không cần sửa tay.
  */
 class AppSubscriptionsUpdateJob extends WebhookJob
 {
-    public function handle(): void
+    public function handle(ShopifyPlanSync $planSync): void
     {
         $sub = $this->data->app_subscription ?? null;
 
@@ -91,6 +95,13 @@ class AppSubscriptionsUpdateJob extends WebhookJob
                 'status' => $sub->status ?? null,
             ]);
         });
+
+        // Webhook chỉ là tín hiệu → sự thật về gói hỏi lại Shopify. Làm SAU transaction (gọi mạng không giữ khoá DB).
+        // Shop đã gỡ app: không còn token, và gói không còn ý nghĩa → bỏ qua.
+        // Lỗi/THROTTLED ở đây → job chạy lại; phần lưu ở trên sẽ thành stale_ignored nên chạy lại vô hại.
+        if (! $shop->trashed() && filled($shop->password)) {
+            $planSync->sync($shop);
+        }
     }
 
     /**

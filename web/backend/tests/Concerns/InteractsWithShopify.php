@@ -2,6 +2,8 @@
 
 namespace Tests\Concerns;
 
+use App\Billing\ShopifyPlanSync;
+use App\Billing\ShopPlans;
 use App\Models\User;
 
 trait InteractsWithShopify
@@ -89,5 +91,27 @@ trait InteractsWithShopify
                 'countryCodeV2' => 'VN', 'zip' => '700000', 'phone' => '+84900000000',
             ],
         ];
+    }
+
+    /**
+     * Giả lập Shopify trả về các subscription này cho mọi lần ShopifyPlanSync hỏi (không gọi mạng).
+     * Trả về biến đếm số lần đã hỏi Shopify.
+     *
+     * @param  list<array{id: string, name: string, status: string, test?: bool}>  $subscriptions
+     */
+    protected function fakeShopifySubscriptions(array $subscriptions = []): \ArrayObject
+    {
+        $calls = new \ArrayObject;
+        $sync = \Mockery::mock(ShopifyPlanSync::class, [app(ShopPlans::class)])
+            ->makePartial()
+            ->shouldAllowMockingProtectedMethods();
+        $sync->shouldReceive('fetchActiveSubscriptions')->andReturnUsing(function () use ($subscriptions, $calls) {
+            $calls->append(1);
+
+            return array_map(fn (array $s) => $s + ['test' => false, 'currentPeriodEnd' => null], $subscriptions);
+        });
+        $this->app->instance(ShopifyPlanSync::class, $sync);
+
+        return $calls;
     }
 }

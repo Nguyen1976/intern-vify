@@ -27,6 +27,8 @@ class BillingEndpointTest extends TestCase
         parent::setUp();
         $this->setUpShopifyConfig();
         $this->shop = $this->makeShop('shop-a.myshopify.com');
+        $this->fakeShopifySubscriptions(); // mở trang billing sẽ sync gói → không gọi Shopify thật
+        config(['plans.allow_manual_override' => true]); // các test dưới đặt gói bằng tay (Manual) và giữ nguyên
     }
 
     private function getBilling(string $shop = 'shop-a.myshopify.com')
@@ -49,12 +51,11 @@ class BillingEndpointTest extends TestCase
     {
         $this->getBilling()
             ->assertOk()
-            ->assertJsonPath('data.plan', [
-                'key' => 'free',
-                'name' => 'Free',
-                'limits' => ['order_edits_per_month' => 50, 'max_items_per_action' => 10, 'max_visible_orders' => 50],
-                'source' => 'default',
-            ])
+            ->assertJsonPath('data.plan.key', 'free')
+            ->assertJsonPath('data.plan.name', 'Free')
+            ->assertJsonPath('data.plan.limits', ['order_edits_per_month' => 50, 'max_items_per_action' => 10, 'max_visible_orders' => 50])
+            ->assertJsonPath('data.plan.source', 'shopify') // mở trang billing → đã hỏi Shopify: không có subscription → Free
+            ->assertJsonPath('data.plan.synced_at', fn ($v) => $v !== null)
             ->assertJsonPath('data.usage.order_edits_per_month', [
                 'used' => 0,
                 'limit' => 50,
@@ -67,7 +68,7 @@ class BillingEndpointTest extends TestCase
                 'period_end' => CarbonImmutable::now('UTC')->startOfMonth()->addMonth()->toIso8601String(),
             ])
             ->assertJsonPath('data.warn_at_percent', 80)
-            ->assertJsonPath('data.upgrade_url', null);
+            ->assertJsonPath('data.upgrade_url', '/billing');
     }
 
     public function test_lists_all_four_plans_and_marks_current(): void

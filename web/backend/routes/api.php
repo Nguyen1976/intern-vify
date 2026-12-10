@@ -30,6 +30,8 @@ Route::middleware([NormalizeShopifyAuthErrors::class, RequireAdminSessionToken::
 
         // Gói cước + lượt đã dùng tháng này (US2). Chỉ Admin — Storefront không được xem thông tin gói.
         Route::get('/billing', [BillingController::class, 'show']);
+        // Chọn gói: trả phí → URL duyệt charge của Shopify; Free → huỷ gói trả phí
+        Route::post('/billing/subscribe', [BillingController::class, 'subscribe']);
     });
 
 /*

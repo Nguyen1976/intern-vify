@@ -27,5 +27,5 @@ Route::middleware(ShopifyIframeProtection::class)->group(function () use ($spa) 
     Route::get('/', $spa)->name('home');
     Route::get('/login', $spa)->name('login');
     Route::get('/{path}', $spa)
-        ->where('path', '^(?!api/|authenticate|webhook|billing|spa/|up$).*$');
+        ->where('path', '^(?!api/|authenticate|webhook|spa/|up$).*$');
 });

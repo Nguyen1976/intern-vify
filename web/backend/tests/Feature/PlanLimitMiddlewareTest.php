@@ -84,7 +84,7 @@ class PlanLimitMiddlewareTest extends TestCase
                 'requested' => 1,
                 'used' => 50,
                 'resets_at' => '2027-01-01T00:00:00+00:00',
-                'upgrade_url' => null,
+                'upgrade_url' => '/billing',
             ]);
 
         $this->assertSame(50, $this->used());
