@@ -56,8 +56,9 @@ return [
     */
 
     // Tắt route package: home/authenticate do app tự định nghĩa (SPA + OAuth có state/HMAC), authenticate.token/api không dùng,
-    // webhook (/webhook/{type}) thay bằng cổng riêng /webhooks/{topic} (routes/webhooks.php: allowlist + chống trùng)
-    'manual_routes' => env('SHOPIFY_MANUAL_ROUTES', 'home,authenticate,authenticate.token,api,webhook'),
+    // webhook (/webhook/{type}) thay bằng cổng riêng /webhooks/{topic} (routes/webhooks.php: allowlist + chống trùng),
+    // billing* thay bằng App\Billing (US2 · BE-8: bảng plans/charges của package đã bỏ; /billing là trang React)
+    'manual_routes' => env('SHOPIFY_MANUAL_ROUTES', 'home,authenticate,authenticate.token,api,webhook,billing,billing.process,billing.usage_charge'),
 
     /*
     |--------------------------------------------------------------------------

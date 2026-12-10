@@ -23,7 +23,7 @@ use Osiset\ShopifyApp\Messaging\Jobs\AppUninstalledJob as BaseAppUninstalledJob;
  * Việc cần làm (CHỈ dọn quyền truy cập, CHƯA xoá dữ liệu — xoá là việc của shop/redact 48h sau):
  *
  *   0. chặn sự kiện cũ: token hiện tại còn gọi được API → app đang cài (đã cài lại) → bỏ qua
- *   1. package: huỷ plan, xoá access token + refresh token, soft-delete shop     (parent::handle)
+ *   1. package: xoá access token + refresh token, soft-delete shop (billing cũ đã bỏ — App\Shopify\ShopCommand)
  *   2. xoá session Laravel của shop (nếu có)
  *   3. xoá cache của shop                                                         (ShopCache::flush)
  *   4. đánh dấu hồ sơ shop: uninstalled_at = now()
