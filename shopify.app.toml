@@ -9,7 +9,7 @@ embedded = true
 automatically_update_urls_on_dev = true
 
 [access_scopes]
-scopes = "read_customers,read_inventory,write_order_edits,read_orders,write_orders,read_products"
+scopes = "read_customers,read_inventory,write_order_edits,read_orders,write_orders,read_products,read_merchant_managed_fulfillment_orders"
 
 [auth]
 redirect_urls = [
@@ -38,6 +38,37 @@ api_version = "2026-10"
   [[webhooks.subscriptions]]
   topics = [ "app_subscriptions/update" ]
   uri = "/webhooks/app_subscriptions/update"
+
+  # --- US5 lịch sử đơn hàng: webhook chỉ là TÍN HIỆU, job hỏi lại GraphQL rồi so snapshot ---
+  # Cần Protected customer data (đã khai báo trong Partner Dashboard) để nhận topic orders/*.
+  [[webhooks.subscriptions]]
+  topics = [ "orders/create" ]
+  uri = "/webhooks/orders/create"
+
+  [[webhooks.subscriptions]]
+  topics = [ "orders/updated" ]
+  uri = "/webhooks/orders/updated"
+
+  [[webhooks.subscriptions]]
+  topics = [ "orders/edited" ]
+  uri = "/webhooks/orders/edited"
+
+  [[webhooks.subscriptions]]
+  topics = [ "orders/cancelled" ]
+  uri = "/webhooks/orders/cancelled"
+
+  [[webhooks.subscriptions]]
+  topics = [ "refunds/create" ]
+  uri = "/webhooks/refunds/create"
+
+  # fulfillment_orders/* cần scope read_merchant_managed_fulfillment_orders
+  [[webhooks.subscriptions]]
+  topics = [ "fulfillment_orders/placed_on_hold" ]
+  uri = "/webhooks/fulfillment_orders/placed_on_hold"
+
+  [[webhooks.subscriptions]]
+  topics = [ "fulfillment_orders/hold_released" ]
+  uri = "/webhooks/fulfillment_orders/hold_released"
 
   # --- GDPR (bắt buộc để lên App Store; Shopify gửi, merchant không tự tắt được) ---
   [[webhooks.subscriptions]]

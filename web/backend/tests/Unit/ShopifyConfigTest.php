@@ -11,6 +11,8 @@ class ShopifyConfigTest extends TestCase
 {
     private const REQUIRED_SCOPES = [
         'read_orders', 'write_orders', 'write_order_edits', 'read_products', 'read_customers', 'read_inventory',
+        // US5 BE-2: bắt buộc để nhận webhook fulfillment_orders/placed_on_hold + hold_released (giữ/nhả giao hàng)
+        'read_merchant_managed_fulfillment_orders',
     ];
 
     private function appToml(): string
