@@ -7,6 +7,13 @@ use App\Jobs\Webhooks\AppScopesUpdateJob;
 use App\Jobs\Webhooks\AppSubscriptionsUpdateJob;
 use App\Jobs\Webhooks\CustomersDataRequestJob;
 use App\Jobs\Webhooks\CustomersRedactJob;
+use App\Jobs\Webhooks\Orders\FulfillmentHeldJob;
+use App\Jobs\Webhooks\Orders\FulfillmentReleasedJob;
+use App\Jobs\Webhooks\Orders\OrderCancelledJob;
+use App\Jobs\Webhooks\Orders\OrderCreatedJob;
+use App\Jobs\Webhooks\Orders\OrderEditedJob;
+use App\Jobs\Webhooks\Orders\OrderUpdatedJob;
+use App\Jobs\Webhooks\Orders\RefundCreatedJob;
 use App\Jobs\Webhooks\ShopRedactJob;
 use App\Jobs\Webhooks\ShopUpdateJob;
 
@@ -32,6 +39,15 @@ final class WebhookTopics
         'app/scopes_update' => AppScopesUpdateJob::class,
         'shop/update' => ShopUpdateJob::class,
         'app_subscriptions/update' => AppSubscriptionsUpdateJob::class,
+
+        // US5 lịch sử đơn hàng — webhook là tín hiệu, job hỏi lại GraphQL (orders/updated chạy trễ 30s)
+        'orders/create' => OrderCreatedJob::class,
+        'orders/updated' => OrderUpdatedJob::class,
+        'orders/edited' => OrderEditedJob::class,
+        'orders/cancelled' => OrderCancelledJob::class,
+        'refunds/create' => RefundCreatedJob::class,
+        'fulfillment_orders/placed_on_hold' => FulfillmentHeldJob::class,
+        'fulfillment_orders/hold_released' => FulfillmentReleasedJob::class,
 
         // GDPR (compliance_topics trong toml) — bắt buộc để lên App Store
         'customers/data_request' => CustomersDataRequestJob::class,

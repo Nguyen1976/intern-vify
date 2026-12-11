@@ -79,7 +79,8 @@ class WebhookGatewayTest extends TestCase
 
     public function test_unknown_topic_is_rejected_with_404(): void
     {
-        $this->sendWebhook('orders/create')->assertNotFound();
+        // products/create: app không đăng ký (orders/* đã có từ US5 nên không dùng làm ví dụ được nữa)
+        $this->sendWebhook('products/create')->assertNotFound();
 
         Bus::assertNothingDispatched();
     }

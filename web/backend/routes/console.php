@@ -22,3 +22,6 @@ Schedule::command('gdpr:check-overdue')->dailyAt('08:00');
 
 // Job lỗi (failed_jobs) giữ payload — kể cả dữ liệu khách trong webhook GDPR (đã mã hoá) — không giữ quá 30 ngày
 Schedule::command('queue:prune-failed --hours=720')->daily();
+
+// US5 — lịch sử sửa đơn chỉ giữ config('order-history.retention_days') ngày (mặc định 90)
+Schedule::command('order-events:prune')->dailyAt('02:30')->withoutOverlapping();

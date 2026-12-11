@@ -47,7 +47,7 @@ class OAuthFlowTest extends TestCase
 
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
         $this->assertSame($this->apiKey, $query['client_id']);
-        $this->assertSame('read_orders,write_orders,write_order_edits,read_products,read_customers,read_inventory', $query['scope']);
+        $this->assertSame('read_orders,write_orders,write_order_edits,read_products,read_customers,read_inventory,read_merchant_managed_fulfillment_orders', $query['scope']);
         $this->assertStringEndsWith('/authenticate', $query['redirect_uri']);
         $this->assertSame(40, strlen($query['state']));
         $this->assertSame($query['state'], session('shopify_oauth.state'));

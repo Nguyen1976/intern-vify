@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\BillingController;
+use App\Http\Controllers\Api\OrderEventController;
+use App\Http\Controllers\Api\OrderHistorySettingsController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\SessionController;
 use App\Http\Controllers\Api\ShopController;
@@ -32,6 +34,14 @@ Route::middleware([NormalizeShopifyAuthErrors::class, RequireAdminSessionToken::
         Route::get('/billing', [BillingController::class, 'show']);
         // Chọn gói: trả phí → URL duyệt charge của Shopify; Free → huỷ gói trả phí
         Route::post('/billing/subscribe', [BillingController::class, 'subscribe']);
+
+        // Lịch sử thay đổi đơn hàng (US5) — hợp đồng JSON: diagram/us5/04-dashboard-api
+        Route::get('/order-events/types', [OrderEventController::class, 'types']);
+        Route::get('/order-events', [OrderEventController::class, 'index']);
+        // Không dùng whereNumber: route lạ phải qua xác thực trước (401), controller tự trả 404 nếu id không phải số
+        Route::get('/orders/{orderId}/events', [OrderEventController::class, 'forOrder']);
+        Route::get('/settings/order-history', [OrderHistorySettingsController::class, 'show']);
+        Route::put('/settings/order-history', [OrderHistorySettingsController::class, 'update']);
     });
 
 /*
