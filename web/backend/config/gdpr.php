@@ -5,9 +5,10 @@
 |
 | Bản đồ dữ liệu hiện tại (2026-12):
 |   - Dữ liệu CHỦ SHOP: shop_profiles, app_subscriptions, users, sessions, cache, webhook_receipts
-|   - Dữ liệu KHÁCH HÀNG của shop: app CHƯA LƯU trong bảng nghiệp vụ nào; chỉ xuất hiện trong payload
-|     webhook GDPR (tạm trong `jobs`, có thể nằm lại trong `failed_jobs`). Thêm tính năng lưu dữ liệu
-|     khách → thêm nguồn vào đây.
+|   - Dữ liệu KHÁCH HÀNG của shop:
+|       · lịch sử đơn (US5): customers, order_events (before/after), order_snapshots → nguồn order_history
+|       · payload webhook (tạm trong `jobs`, có thể nằm lại trong `failed_jobs`) → nguồn queue_payloads
+|     Thêm tính năng lưu dữ liệu khách → thêm nguồn vào đây.
 |
 | Thứ tự có ý nghĩa: shop_record (xoá bản ghi shop) phải ĐỨNG CUỐI.
 */
@@ -20,6 +21,7 @@ return [
         App\Gdpr\Sources\SessionSource::class,
         App\Gdpr\Sources\ShopCacheSource::class,
         App\Gdpr\Sources\QueuePayloadSource::class,
+        App\Gdpr\Sources\OrderHistorySource::class, // US5 lịch sử đơn
         App\Gdpr\Sources\ShopRecordSource::class,
     ],
 
@@ -33,13 +35,11 @@ return [
         'users' => 'shop_record',
         'shop_plans' => 'shop_record',
         'plan_usages' => 'shop_record',   // bộ đếm lượt dùng theo tháng: xoá theo users (cascadeOnDelete)    // gói hiện tại của shop: xoá theo users (cascadeOnDelete)
-        // US5 lịch sử đơn — CÓ dữ liệu khách (tên, email, địa chỉ trong before/after).
-        // Tạm thời: shop/redact xoá qua cascade theo users. ⚠ US5 BE-10 thêm OrderHistorySource để
-        // xử lý customers/redact + customers/data_request, rồi đổi 3 dòng này sang 'order_history'.
-        'customers' => 'shop_record',
-        'order_events' => 'shop_record',
-        'order_snapshots' => 'shop_record',
-        'order_history_settings' => 'shop_record', // cài đặt theo shop, không có dữ liệu cá nhân; xoá theo users (cascade)
+        // US5 lịch sử đơn — CÓ dữ liệu khách (tên, email, địa chỉ trong before/after / state)
+        'customers' => 'order_history',
+        'order_events' => 'order_history',
+        'order_snapshots' => 'order_history',
+        'order_history_settings' => 'order_history', // cài đặt theo shop, không có dữ liệu cá nhân
         'shop_profiles' => 'shop_profiles',
         'app_subscriptions' => 'app_subscriptions',
         'webhook_receipts' => 'webhook_receipts',
