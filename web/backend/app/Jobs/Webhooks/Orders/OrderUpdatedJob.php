@@ -2,6 +2,8 @@
 
 namespace App\Jobs\Webhooks\Orders;
 
+use App\Models\User;
+use App\OrderHistory\OrderRecorder;
 use stdClass;
 
 /**
@@ -24,6 +26,15 @@ class OrderUpdatedJob extends OrderWebhookJob
     protected function signal(): array
     {
         return ['order_id' => $this->intOrNull($this->data->id ?? null), 'updated_at' => $this->data->updated_at ?? null];
+    }
+
+    /** BE-3: hỏi lại Shopify, so snapshot, ghi đợt order_updated (nếu có thay đổi được theo dõi). */
+    protected function process(User $shop): void
+    {
+        $orderId = $this->signal()['order_id'];
+        if ($orderId !== null) {
+            $this->releaseIfThrottled(fn () => app(OrderRecorder::class)->record($shop, $orderId, $this->data->updated_at ?? null));
+        }
     }
 
     protected function plannedStep(): string

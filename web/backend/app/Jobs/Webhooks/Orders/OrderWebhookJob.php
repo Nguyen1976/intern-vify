@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
  * sai thứ tự, thiếu trường — orders/edited không có tổng tiền), mà sẽ hỏi lại GraphQL rồi so snapshot (BE-3).
  * Vì vậy lớp con chỉ cần nói "payload này chỉ tới đơn nào" (signal()).
  *
- * Bước BE-2: mới nhận và ghi log tín hiệu; nghiệp vụ được cắm vào ở BE-3 → BE-6.
+ * Lớp con override process() khi đã có nghiệp vụ (BE-3: orders/create + orders/updated; BE-4 → BE-6: phần còn lại).
  */
 abstract class OrderWebhookJob extends WebhookJob
 {
@@ -38,6 +38,14 @@ abstract class OrderWebhookJob extends WebhookJob
         }
 
         Log::info('order_history.signal', ['job' => class_basename(static::class), 'shop' => $this->domain] + $this->signal());
+        $this->process($shop);
+    }
+
+    /**
+     * Xử lý tín hiệu. Mặc định: chưa làm (log nhắc việc). Lớp con đã có nghiệp vụ thì override.
+     */
+    protected function process(User $shop): void
+    {
         $this->logNotImplemented($this->plannedStep());
     }
 

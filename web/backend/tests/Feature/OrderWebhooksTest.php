@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\FakesOrderFetcher;
 use Tests\Concerns\InteractsWithShopify;
 use Tests\TestCase;
 
@@ -22,7 +23,7 @@ use Tests\TestCase;
  */
 class OrderWebhooksTest extends TestCase
 {
-    use InteractsWithShopify, RefreshDatabase;
+    use FakesOrderFetcher, InteractsWithShopify, RefreshDatabase;
 
     private const SHOP = 'shop-a.myshopify.com';
 
@@ -99,6 +100,7 @@ class OrderWebhooksTest extends TestCase
     public function test_job_extracts_only_identifiers_from_the_payload(string $topic, string $job, array $body, array $expected): void
     {
         $this->makeShop(self::SHOP);
+        $this->fakeOrderFetcher(); // orders/create + updated gọi OrderRecorder (BE-3) → không gọi Shopify thật
         Log::spy();
 
         $job::dispatchSync(self::SHOP, json_decode(json_encode($body)));
