@@ -17,5 +17,10 @@ return [
     | refunds/create — queue dồn, job phải thử lại…), đợt sự kiện đã bị ghi là order_updated. Webhook riêng tới sau
     | sẽ đổi đợt order_updated gần nhất của đơn sang đúng loại — chỉ khi đợt đó được ghi trong chừng này giây.
     */
+    /*
+    | Giữ sự kiện bao nhiêu ngày (BE-9 dọn phần cũ hơn). Trả về cho FE ở GET /api/settings/order-history.
+    */
+    'retention_days' => (int) env('ORDER_HISTORY_RETENTION_DAYS', 90),
+
     'relabel_window_seconds' => (int) env('ORDER_HISTORY_RELABEL_WINDOW', 120),
 ];

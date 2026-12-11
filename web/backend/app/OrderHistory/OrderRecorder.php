@@ -2,6 +2,7 @@
 
 namespace App\OrderHistory;
 
+use App\Jobs\SyncOrderHistoryToShopifyJob;
 use App\Models\OrderEvent;
 use App\Models\OrderSnapshot;
 use App\Models\User;
@@ -28,6 +29,8 @@ use Illuminate\Support\Str;
  *   6. Ghi trong MỘT transaction: hồ sơ khách (BE-5) + 1 sự kiện tổng (order_total + delta + `after` riêng
  *      của loại, vd lý do huỷ / số tiền hoàn) + các sự kiện chi tiết cùng batch_id, rồi ghi đè snapshot.
  *
+ *   7. Shop đã bật "ghi tóm tắt lên Shopify" → xếp job ghi metafield của đơn (BE-8).
+ *
  * QUY TẮC TIỀN (BE-4/BE-6): delta luôn = tổng sau − tổng trong snapshot, với đơn đã huỷ tính tổng = 0.
  * → Cộng mọi delta của một đơn = tổng hiện tại − tổng lúc mốc. Huỷ rồi hoàn tiền không bị trừ hai lần.
  */
@@ -43,6 +46,7 @@ class OrderRecorder
         private readonly OrderFetcher $fetcher,
         private readonly OrderDiff $diff,
         private readonly CustomerProfiles $customers,
+        private readonly OrderHistorySettings $settings,
     ) {}
 
     /**
@@ -66,8 +70,16 @@ class OrderRecorder
     ): ?OrderEvent {
         $event = new PendingEvent($type, $actorType, $actorId, $details, $headline);
 
-        return Cache::lock("order-history:{$shop->id}:{$orderId}", self::LOCK_SECONDS)
+        $summary = Cache::lock("order-history:{$shop->id}:{$orderId}", self::LOCK_SECONDS)
             ->block(self::LOCK_WAIT_SECONDS, fn () => $this->recordLocked($shop, $orderId, $signalUpdatedAt, $event));
+
+        // BE-8: có đợt mới (hoặc vừa đổi loại) và shop đã bật → ghi tóm tắt lên metafield của đơn.
+        // Dispatch SAU khi transaction đã commit và khoá đã nhả: job đọc DB thấy đúng dữ liệu mới.
+        if ($summary !== null && $this->settings->syncEnabled($shop)) {
+            SyncOrderHistoryToShopifyJob::dispatch($shop->id, $orderId);
+        }
+
+        return $summary;
     }
 
     private function recordLocked(User $shop, int $orderId, ?string $signalUpdatedAt, PendingEvent $event): ?OrderEvent

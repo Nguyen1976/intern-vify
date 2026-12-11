@@ -39,6 +39,7 @@ return [
         'customers' => 'shop_record',
         'order_events' => 'shop_record',
         'order_snapshots' => 'shop_record',
+        'order_history_settings' => 'shop_record', // cài đặt theo shop, không có dữ liệu cá nhân; xoá theo users (cascade)
         'shop_profiles' => 'shop_profiles',
         'app_subscriptions' => 'app_subscriptions',
         'webhook_receipts' => 'webhook_receipts',
