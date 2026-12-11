@@ -2,18 +2,20 @@
 
 namespace App\Jobs\Webhooks\Orders;
 
+use App\OrderHistory\OrderEventType;
+
 /**
- * Webhook fulfillment_orders/hold_released — nhả giao hàng. Giống FulfillmentHeldJob: payload chỉ có fulfillment order.
+ * Webhook fulfillment_orders/hold_released — nhả giao hàng → fulfillment_released.
  */
-class FulfillmentReleasedJob extends OrderWebhookJob
+class FulfillmentReleasedJob extends FulfillmentHoldJob
 {
-    protected function signal(): array
+    protected function eventType(): OrderEventType
     {
-        return ['order_id' => null, 'fulfillment_order_id' => $this->data->fulfillment_order->id ?? null];
+        return OrderEventType::FulfillmentReleased;
     }
 
     protected function plannedStep(): string
     {
-        return 'US5 BE-6: tra đơn từ fulfillment order, sinh fulfillment_released';
+        return 'US5 BE-6: sinh fulfillment_released';
     }
 }

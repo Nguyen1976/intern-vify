@@ -2,21 +2,26 @@
 
 namespace App\Jobs\Webhooks\Orders;
 
+use App\OrderHistory\OrderEventType;
+
 /**
- * Webhook fulfillment_orders/placed_on_hold — tạm giữ giao hàng.
- *
- * Payload chỉ có fulfillment_order.id (dạng GID), KHÔNG có id đơn → BE-6 hỏi GraphQL
- * fulfillmentOrder { order { id } } để biết thuộc đơn nào. Vì vậy order_id ở đây là null.
+ * Webhook fulfillment_orders/placed_on_hold — tạm giữ giao hàng → fulfillment_held.
+ * Payload có `created_fulfillment_hold.reason` (vd awaiting_payment, incorrect_address, other) → ghi vào `after`.
  */
-class FulfillmentHeldJob extends OrderWebhookJob
+class FulfillmentHeldJob extends FulfillmentHoldJob
 {
-    protected function signal(): array
+    protected function eventType(): OrderEventType
     {
-        return ['order_id' => null, 'fulfillment_order_id' => $this->data->fulfillment_order->id ?? null];
+        return OrderEventType::FulfillmentHeld;
+    }
+
+    protected function extraDetails(): array
+    {
+        return ['reason' => $this->data->created_fulfillment_hold->reason ?? null];
     }
 
     protected function plannedStep(): string
     {
-        return 'US5 BE-6: tra đơn từ fulfillment order, sinh fulfillment_held';
+        return 'US5 BE-6: sinh fulfillment_held';
     }
 }

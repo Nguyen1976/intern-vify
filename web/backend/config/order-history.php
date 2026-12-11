@@ -13,9 +13,9 @@ return [
     'updated_delay_seconds' => (int) env('ORDER_HISTORY_UPDATED_DELAY', 30),
 
     /*
-    | Nếu orders/updated lỡ chạy TRƯỚC orders/edited (queue dồn, job edited phải thử lại…), đợt sự kiện đã bị
-    | ghi là order_updated. orders/edited tới sau (diff rỗng) sẽ đổi đợt order_updated gần nhất của đơn
-    | — chỉ khi đợt đó được ghi trong chừng này giây — thành order_edited + gắn người sửa.
+    | Nếu orders/updated lỡ chạy TRƯỚC webhook riêng của cùng thao tác (orders/edited, orders/cancelled,
+    | refunds/create — queue dồn, job phải thử lại…), đợt sự kiện đã bị ghi là order_updated. Webhook riêng tới sau
+    | sẽ đổi đợt order_updated gần nhất của đơn sang đúng loại — chỉ khi đợt đó được ghi trong chừng này giây.
     */
-    'edited_merge_window_seconds' => (int) env('ORDER_HISTORY_EDITED_MERGE_WINDOW', 120),
+    'relabel_window_seconds' => (int) env('ORDER_HISTORY_RELABEL_WINDOW', 120),
 ];

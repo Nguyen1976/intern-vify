@@ -109,7 +109,7 @@ class OrderEditedTest extends TestCase
         $this->fakeOrderFetcher([$this->editedState(), $this->editedState()]);
 
         $this->updated();
-        $this->travel(config('order-history.edited_merge_window_seconds') + 1)->seconds();
+        $this->travel(config('order-history.relabel_window_seconds') + 1)->seconds();
         $this->edited();
 
         // Quá cửa sổ: không đoán đợt cũ là của lần sửa này

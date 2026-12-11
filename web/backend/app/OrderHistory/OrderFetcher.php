@@ -26,6 +26,7 @@ class OrderFetcher
         id
         name
         updatedAt
+        cancelledAt
         email
         note
         shippingAddress { name company address1 address2 city provinceCode zip countryCodeV2 }
@@ -55,7 +56,41 @@ class OrderFetcher
      */
     public function fetch(User $shop, int $orderId): ?array
     {
-        $response = $shop->api()->graph(self::QUERY, ['id' => "gid://shopify/Order/{$orderId}"]);
+        $order = $this->graph($shop, self::QUERY, ['id' => "gid://shopify/Order/{$orderId}"])['order'] ?? null;
+
+        return is_array($order) ? $this->normalize($order) : null;
+    }
+
+    /**
+     * BE-6: số tiền của một lần hoàn, theo tiền của shop (payload refunds/create có giao dịch theo tiền khách trả).
+     *
+     * @return array{amount: string, currency: string}|null
+     */
+    public function refund(User $shop, int $refundId): ?array
+    {
+        $money = $this->graph($shop, 'query Refund($id: ID!) { refund(id: $id) { totalRefundedSet { shopMoney { amount currencyCode } } } }',
+            ['id' => "gid://shopify/Refund/{$refundId}"])['refund']['totalRefundedSet']['shopMoney'] ?? null;
+
+        return isset($money['amount']) ? ['amount' => $money['amount'], 'currency' => $money['currencyCode']] : null;
+    }
+
+    /** BE-6: webhook fulfillment_orders/* chỉ có GID fulfillment order → tra id đơn. */
+    public function orderIdForFulfillmentOrder(User $shop, string $fulfillmentOrderGid): ?int
+    {
+        $gid = $this->graph($shop, 'query FulfillmentOrder($id: ID!) { fulfillmentOrder(id: $id) { order { id } } }',
+            ['id' => $fulfillmentOrderGid])['fulfillmentOrder']['order']['id'] ?? null;
+
+        return $gid ? self::numericId($gid) : null;
+    }
+
+    /**
+     * Gọi GraphQL, xử lý throttle + lỗi chung, trả về `data`.
+     *
+     * @throws ShopifyThrottledException hết điểm rate limit → job release đúng số giây
+     */
+    private function graph(User $shop, string $query, array $variables): array
+    {
+        $response = $shop->api()->graph($query, $variables);
         $body = $this->toArray($response['body'] ?? null);
 
         if ($throttled = ShopifyThrottledException::fromGraphBody($body)) {
@@ -66,16 +101,14 @@ class OrderFetcher
             // Không log body: có thể chứa dữ liệu khách
             Log::error('order_history.fetch_failed', [
                 'shop' => $shop->name,
-                'order_id' => $orderId,
+                'variables' => $variables,
                 'status' => $response['status'] ?? null,
                 'errors' => array_column($body['errors'] ?? [], 'message'),
             ]);
-            throw new RuntimeException("Không lấy được đơn {$orderId} từ Shopify");
+            throw new RuntimeException('Không lấy được dữ liệu đơn hàng từ Shopify');
         }
 
-        $order = $body['data']['order'] ?? null;
-
-        return is_array($order) ? $this->normalize($order) : null;
+        return $body['data'] ?? [];
     }
 
     /**
@@ -110,6 +143,7 @@ class OrderFetcher
             'order_id' => self::numericId($order['id']),
             'name' => $order['name'] ?? null,
             'updated_at' => $order['updatedAt'] ?? null,
+            'cancelled_at' => $order['cancelledAt'] ?? null, // không theo dõi trong diff; dùng cho "đơn huỷ = tổng 0" (BE-6)
             'email' => $order['email'] ?? null,
             'note' => $order['note'] ?? null,
             'shipping_address' => is_array($address) ? [

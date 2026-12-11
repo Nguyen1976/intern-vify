@@ -13,17 +13,23 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
- * US5 · BE-3: từ tín hiệu "đơn X vừa đổi" → ghi một ĐỢT sự kiện.
+ * US5: từ tín hiệu "đơn X vừa đổi" → ghi một ĐỢT sự kiện. Mọi webhook đơn hàng đi qua MỘT luồng này.
  *
  *   1. Khoá theo đơn: hai webhook của cùng một đơn không bao giờ so snapshot cùng lúc
  *      (không có khoá: cả hai cùng đọc snapshot cũ → cùng thấy thay đổi → ghi đôi).
- *   2. Webhook cũ hơn snapshot (tới muộn / sai thứ tự) → bỏ qua, khỏi tốn một lần gọi API.
- *   3. Hỏi lại Shopify trạng thái hiện tại (OrderFetcher).
- *   4. Chưa có snapshot (đơn đặt trước khi cài app, hoặc orders/create) → chỉ lưu làm MỐC, không sinh sự kiện.
- *   5. So với snapshot (OrderDiff). Không đổi gì (kể cả tổng) → chỉ cập nhật snapshot.
- *   5b. orders/edited mà diff rỗng → orders/updated đã ghi trước: đổi đợt gần nhất thành order_edited (BE-4).
- *   6. Có đổi → trong MỘT transaction: hồ sơ khách (BE-5) + 1 sự kiện tổng (order_total + delta)
- *      + các sự kiện chi tiết cùng batch_id (cùng customer_id), rồi ghi đè snapshot. Lỗi giữa chừng → rollback hết, job thử lại từ đầu.
+ *   2. orders/updated cũ hơn snapshot (tới muộn / sai thứ tự) → bỏ qua, khỏi tốn một lần gọi API.
+ *   3. Hỏi lại Shopify trạng thái hiện tại (OrderFetcher). Đơn đã huỷ → tổng tính là 0.
+ *   4. Chưa có snapshot → lưu làm MỐC. orders/create/updated/edited: không sinh sự kiện (không có "trước");
+ *      huỷ / hoàn / giữ / nhả: VẪN ghi sự kiện (đó là một việc đã xảy ra), delta = null vì không biết tổng trước.
+ *   5. So với snapshot (OrderDiff) + so tổng. Không đổi gì:
+ *        - orders/updated → bỏ qua;
+ *        - orders/edited, huỷ, hoàn → orders/updated của CÙNG thao tác đã lỡ ghi trước → đổi loại đợt đó (relabel);
+ *        - huỷ / hoàn / giữ / nhả không có đợt để đổi → vẫn ghi sự kiện (delta = 0 nếu tổng không đổi).
+ *   6. Ghi trong MỘT transaction: hồ sơ khách (BE-5) + 1 sự kiện tổng (order_total + delta + `after` riêng
+ *      của loại, vd lý do huỷ / số tiền hoàn) + các sự kiện chi tiết cùng batch_id, rồi ghi đè snapshot.
+ *
+ * QUY TẮC TIỀN (BE-4/BE-6): delta luôn = tổng sau − tổng trong snapshot, với đơn đã huỷ tính tổng = 0.
+ * → Cộng mọi delta của một đơn = tổng hiện tại − tổng lúc mốc. Huỷ rồi hoàn tiền không bị trừ hai lần.
  */
 class OrderRecorder
 {
@@ -40,10 +46,12 @@ class OrderRecorder
     ) {}
 
     /**
-     * @param  string|null  $signalUpdatedAt  updated_at trong payload webhook (nếu có) — để bỏ qua webhook cũ
-     * @param  OrderEventType  $type  loại sự kiện TỔNG: order_updated (orders/updated) hoặc order_edited (orders/edited)
+     * @param  string|null  $signalUpdatedAt  updated_at trong payload orders/updated — để bỏ qua webhook cũ
+     * @param  OrderEventType  $type  loại sự kiện TỔNG của đợt
      * @param  ActorType  $actorType  ai gây ra thay đổi — chỉ orders/edited cho biết (BE-4)
      * @param  string|null  $actorId  GID của StaffMember / App
+     * @param  array<string, mixed>|null  $details  ghi vào `after` của sự kiện tổng, vd ['reason' => 'customer']
+     * @param  string|null  $headline  câu mở đầu summary, vd "Huỷ đơn (lý do: customer)"
      * @return OrderEvent|null sự kiện tổng của đợt vừa ghi (hoặc vừa đổi loại), null nếu không ghi gì
      */
     public function record(
@@ -53,35 +61,40 @@ class OrderRecorder
         OrderEventType $type = OrderEventType::OrderUpdated,
         ActorType $actorType = ActorType::Unknown,
         ?string $actorId = null,
+        ?array $details = null,
+        ?string $headline = null,
     ): ?OrderEvent {
+        $event = new PendingEvent($type, $actorType, $actorId, $details, $headline);
+
         return Cache::lock("order-history:{$shop->id}:{$orderId}", self::LOCK_SECONDS)
-            ->block(self::LOCK_WAIT_SECONDS, fn () => $this->recordLocked($shop, $orderId, $signalUpdatedAt, $type, $actorType, $actorId));
+            ->block(self::LOCK_WAIT_SECONDS, fn () => $this->recordLocked($shop, $orderId, $signalUpdatedAt, $event));
     }
 
-    private function recordLocked(User $shop, int $orderId, ?string $signalUpdatedAt, OrderEventType $type, ActorType $actorType, ?string $actorId): ?OrderEvent
+    private function recordLocked(User $shop, int $orderId, ?string $signalUpdatedAt, PendingEvent $event): ?OrderEvent
     {
         $snapshot = OrderSnapshot::where('user_id', $shop->id)->where('order_id', $orderId)->first();
 
-        if ($snapshot?->source_updated_at && $signalUpdatedAt
+        if ($snapshot?->source_updated_at && $signalUpdatedAt && ! $event->type->isStatusEvent()
             && CarbonImmutable::parse($signalUpdatedAt)->lessThanOrEqualTo($snapshot->source_updated_at)) {
             // Snapshot đã mới bằng/hơn trạng thái webhook này mô tả → không có gì mới
-            Log::info('order_history.skipped', ['shop' => $shop->name, 'order_id' => $orderId, 'reason' => 'stale webhook']);
-
-            return null;
+            return $this->skip($shop, $orderId, 'stale webhook');
         }
 
         $state = $this->fetcher->fetch($shop, $orderId);
         if ($state === null) {
-            Log::info('order_history.skipped', ['shop' => $shop->name, 'order_id' => $orderId, 'reason' => 'order not found']);
-
-            return null;
+            return $this->skip($shop, $orderId, 'order not found');
         }
+        $state = $this->countCancelledAsZero($state);
 
         if ($snapshot === null) {
-            $this->saveSnapshot($shop, $orderId, $state);
-            Log::info('order_history.baseline', ['shop' => $shop->name, 'order_id' => $orderId]);
+            if (! $event->type->isStatusEvent()) {
+                $this->saveSnapshot($shop, $orderId, $state);
+                Log::info('order_history.baseline', ['shop' => $shop->name, 'order_id' => $orderId]);
 
-            return null;
+                return null;
+            }
+
+            return $this->writeBatch($shop, $orderId, $state, [], null, $event);
         }
 
         $changes = $this->diff->changes($snapshot->state, $state);
@@ -90,34 +103,45 @@ class OrderRecorder
         if ($changes === [] && ! $totalChanged) {
             $this->saveSnapshot($shop, $orderId, $state); // cập nhật source_updated_at
 
-            if ($type === OrderEventType::OrderEdited) {
-                // orders/updated của CÙNG lần sửa đã lỡ chạy trước và ghi đợt order_updated → đổi đợt đó, không tạo đợt thứ hai
-                return $this->relabelRecentBatch($shop, $orderId, $actorType, $actorId);
+            if ($event->type === OrderEventType::OrderUpdated) {
+                return $this->skip($shop, $orderId, 'no tracked change');
             }
-
-            Log::info('order_history.skipped', ['shop' => $shop->name, 'order_id' => $orderId, 'reason' => 'no tracked change']);
-
-            return null;
+            if ($relabelled = $this->relabelRecentBatch($shop, $orderId, $event)) {
+                return $relabelled;
+            }
+            if (! $event->type->isStatusEvent()) {
+                return $this->skip($shop, $orderId, 'edit with no tracked change');
+            }
         }
 
-        $summary = DB::transaction(function () use ($shop, $orderId, $snapshot, $state, $changes, $type, $actorType, $actorId) {
+        return $this->writeBatch($shop, $orderId, $state, $changes, $snapshot->order_total, $event);
+    }
+
+    /**
+     * @param  list<array{type: OrderEventType, before: array|null, after: array|null, summary: string}>  $changes
+     * @param  string|null  $oldTotal  tổng trong snapshot; null = chưa có mốc → delta null
+     */
+    private function writeBatch(User $shop, int $orderId, array $state, array $changes, ?string $oldTotal, PendingEvent $event): OrderEvent
+    {
+        $summary = DB::transaction(function () use ($shop, $orderId, $state, $changes, $oldTotal, $event) {
             $batch = [
                 'user_id' => $shop->id,
                 'batch_id' => (string) Str::uuid(),
                 'order_id' => $orderId,
                 'order_name' => $state['name'],
-                'actor_type' => $actorType,
-                'actor_id' => $actorId,
+                'actor_type' => $event->actorType,
+                'actor_id' => $event->actorId,
                 // BE-5: hồ sơ khách tạo/cập nhật trong CÙNG transaction → rollback thì không để lại hồ sơ mồ côi
                 'customer_id' => $this->customers->sync($shop, $state['customer'] ?? null),
                 'occurred_at' => $state['updated_at'] ? CarbonImmutable::parse($state['updated_at']) : now(),
             ];
 
             $summary = OrderEvent::create($batch + [
-                'type' => $type,
-                'summary' => $this->summaryText($changes, $snapshot->order_total, $state['total']),
+                'type' => $event->type,
+                'summary' => $this->summaryText($event->headline, $changes, $oldTotal, $state['total']),
+                'after' => $event->details,
                 'order_total' => $state['total'],
-                'delta' => $this->delta($snapshot->order_total, $state['total']),
+                'delta' => $this->delta($oldTotal, $state['total']),
                 'currency' => $state['currency'],
                 'presentment_total' => $state['presentment_total'],
                 'presentment_currency' => $state['presentment_currency'],
@@ -143,7 +167,7 @@ class OrderRecorder
             'shop' => $shop->name,
             'order_id' => $orderId,
             'batch_id' => $summary->batch_id,
-            'type' => $type->value,
+            'type' => $event->type->value,
             'types' => array_map(fn ($c) => $c['type']->value, $changes),
         ]);
 
@@ -151,34 +175,68 @@ class OrderRecorder
     }
 
     /**
-     * Đổi đợt order_updated GẦN NHẤT của đơn (trong cửa sổ config('order-history.edited_merge_window_seconds'))
-     * thành order_edited + gắn người sửa — cho cả sự kiện tổng lẫn chi tiết của đợt.
-     * Không có đợt nào trong cửa sổ → lần sửa này không đổi trường nào được theo dõi → không ghi gì.
+     * Webhook riêng (edited / cancelled / refund) tới SAU orders/updated của cùng thao tác: đợt đã bị ghi là
+     * order_updated → đổi đợt GẦN NHẤT (ghi trong config('order-history.relabel_window_seconds')) sang đúng loại,
+     * gắn người thao tác + `after` riêng, thay summary — tiền giữ nguyên. Chỉ đổi đợt "trông giống" thao tác đó,
+     * để không nhận nhầm một lần đổi ghi chú ngay trước:
+     *   - huỷ: đợt phải đưa tổng về 0;
+     *   - hoàn tiền: đợt chỉ được có giảm số lượng / xoá dòng (hoàn hàng làm currentQuantity giảm);
+     *   - sửa đơn: không ràng buộc (sửa đơn có thể đổi gần như mọi thứ).
+     * Giữ / nhả giao hàng không bao giờ relabel: chúng không làm đổi trường nào được theo dõi.
      */
-    private function relabelRecentBatch(User $shop, int $orderId, ActorType $actorType, ?string $actorId): ?OrderEvent
+    private function relabelRecentBatch(User $shop, int $orderId, PendingEvent $event): ?OrderEvent
     {
-        $summary = OrderEvent::where('user_id', $shop->id)
-            ->where('order_id', $orderId)
-            ->whereNull('parent_id')
-            ->where('type', OrderEventType::OrderUpdated)
-            ->where('created_at', '>=', now()->subSeconds((int) config('order-history.edited_merge_window_seconds')))
-            ->latest('id')
-            ->first();
-
-        if ($summary === null) {
-            Log::info('order_history.skipped', ['shop' => $shop->name, 'order_id' => $orderId, 'reason' => 'edit with no tracked change']);
-
+        if (! in_array($event->type, [OrderEventType::OrderEdited, OrderEventType::OrderCancelled, OrderEventType::RefundCreated], true)) {
             return null;
         }
 
-        DB::transaction(function () use ($summary, $actorType, $actorId) {
-            OrderEvent::where('batch_id', $summary->batch_id)->update(['actor_type' => $actorType, 'actor_id' => $actorId]);
-            $summary->update(['type' => OrderEventType::OrderEdited]);
+        $summary = OrderEvent::with('children')
+            ->where('user_id', $shop->id)
+            ->where('order_id', $orderId)
+            ->whereNull('parent_id')
+            ->where('type', OrderEventType::OrderUpdated)
+            ->where('created_at', '>=', now()->subSeconds((int) config('order-history.relabel_window_seconds')))
+            ->latest('id')
+            ->first();
+
+        $fits = match ($event->type) {
+            OrderEventType::OrderCancelled => $summary !== null && OrderDiff::sameMoney($summary->order_total, '0'),
+            OrderEventType::RefundCreated => $summary !== null && $summary->children->every(
+                fn (OrderEvent $c) => in_array($c->type, [OrderEventType::LineItemChanged, OrderEventType::LineItemRemoved], true)),
+            default => $summary !== null,
+        };
+        if (! $fits) {
+            return null;
+        }
+
+        DB::transaction(function () use ($summary, $event) {
+            OrderEvent::where('batch_id', $summary->batch_id)
+                ->update(['actor_type' => $event->actorType, 'actor_id' => $event->actorId]);
+
+            $summary->update([
+                'type' => $event->type,
+                'after' => $event->details,
+                'summary' => $event->headline === null ? $summary->summary : Str::limit(
+                    implode(' · ', array_filter([$event->headline, $summary->children->pluck('summary')->implode(', ')])), 250),
+            ]);
         });
 
-        Log::info('order_history.relabelled', ['shop' => $shop->name, 'order_id' => $orderId, 'batch_id' => $summary->batch_id]);
+        Log::info('order_history.relabelled', [
+            'shop' => $shop->name, 'order_id' => $orderId, 'batch_id' => $summary->batch_id, 'type' => $event->type->value,
+        ]);
 
         return $summary->fresh();
+    }
+
+    /** Đơn đã huỷ không còn giá trị: tổng (cả tiền shop lẫn tiền khách) tính là 0. */
+    private function countCancelledAsZero(array $state): array
+    {
+        if (! empty($state['cancelled_at'])) {
+            $state['total'] = '0';
+            $state['presentment_total'] = '0';
+        }
+
+        return $state;
     }
 
     /** @param  array<string, mixed>  $state */
@@ -196,6 +254,13 @@ class OrderRecorder
         );
     }
 
+    private function skip(User $shop, int $orderId, string $reason): null
+    {
+        Log::info('order_history.skipped', ['shop' => $shop->name, 'order_id' => $orderId, 'reason' => $reason]);
+
+        return null;
+    }
+
     /** Tổng mới − tổng cũ, dạng chuỗi decimal. Không biết tổng cũ → null (không đoán). */
     private function delta(?string $old, ?string $new): ?string
     {
@@ -206,12 +271,18 @@ class OrderRecorder
         return (string) BigDecimal::of($new)->minus(BigDecimal::of($old));
     }
 
-    private function summaryText(array $changes, ?string $oldTotal, ?string $newTotal): string
+    private function summaryText(?string $headline, array $changes, ?string $oldTotal, ?string $newTotal): string
     {
+        $details = implode(', ', array_column($changes, 'summary'));
+
+        if ($headline !== null) {
+            return Str::limit(implode(' · ', array_filter([$headline, $details])), 250);
+        }
         if ($changes === []) {
-            return 'Tổng đơn '.OrderDiff::displayMoney($oldTotal).' → '.OrderDiff::displayMoney($newTotal); // vd đổi phí ship / giảm giá: chỉ tổng thay đổi
+            // vd đổi phí ship / giảm giá: chỉ tổng thay đổi
+            return 'Tổng đơn '.OrderDiff::displayMoney($oldTotal).' → '.OrderDiff::displayMoney($newTotal);
         }
 
-        return Str::limit(implode(', ', array_column($changes, 'summary')), 250);
+        return Str::limit($details, 250);
     }
 }

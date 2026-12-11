@@ -36,23 +36,23 @@ enum OrderEventType: string
     case EmailChanged = 'email_changed';
     case NoteChanged = 'note_changed';
 
-    /** Tên tiếng Việt hiển thị trên Dashboard. */
+    /** Tên tiếng Việt hiển thị trên Dashboard — khớp JSON mẫu /types trong diagram/us5/04-dashboard-api. */
     public function label(): string
     {
         return match ($this) {
-            self::OrderEdited => 'Sửa đơn hàng',
-            self::OrderUpdated => 'Cập nhật đơn hàng',
-            self::OrderCancelled => 'Huỷ đơn hàng',
+            self::OrderEdited => 'Chỉnh sửa đơn',
+            self::OrderUpdated => 'Cập nhật đơn',
+            self::OrderCancelled => 'Huỷ đơn',
             self::RefundCreated => 'Hoàn tiền',
-            self::FulfillmentHeld => 'Tạm giữ giao hàng',
-            self::FulfillmentReleased => 'Tiếp tục giao hàng',
+            self::FulfillmentHeld => 'Giữ giao hàng',
+            self::FulfillmentReleased => 'Nhả giao hàng',
             self::LineItemAdded => 'Thêm sản phẩm',
             self::LineItemRemoved => 'Xoá sản phẩm',
-            self::LineItemChanged => 'Đổi số lượng / giá',
+            self::LineItemChanged => 'Sửa số lượng / giá',
             self::VariantChanged => 'Đổi biến thể',
             self::ShippingAddressChanged => 'Đổi địa chỉ giao hàng',
             self::EmailChanged => 'Đổi email',
-            self::NoteChanged => 'Đổi ghi chú',
+            self::NoteChanged => 'Sửa ghi chú',
         };
     }
 
@@ -62,6 +62,17 @@ enum OrderEventType: string
         return in_array($this, [
             self::OrderEdited, self::OrderUpdated, self::OrderCancelled,
             self::RefundCreated, self::FulfillmentHeld, self::FulfillmentReleased,
+        ], true);
+    }
+
+    /**
+     * true = sự kiện TRẠNG THÁI có webhook riêng (huỷ / hoàn / giữ / nhả): luôn được ghi, kể cả khi
+     * không trường nào được theo dõi thay đổi, và không bị bỏ qua vì "webhook cũ" (BE-6).
+     */
+    public function isStatusEvent(): bool
+    {
+        return in_array($this, [
+            self::OrderCancelled, self::RefundCreated, self::FulfillmentHeld, self::FulfillmentReleased,
         ], true);
     }
 
