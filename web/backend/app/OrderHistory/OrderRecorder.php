@@ -22,8 +22,8 @@ use Illuminate\Support\Str;
  *   4. Chưa có snapshot (đơn đặt trước khi cài app, hoặc orders/create) → chỉ lưu làm MỐC, không sinh sự kiện.
  *   5. So với snapshot (OrderDiff). Không đổi gì (kể cả tổng) → chỉ cập nhật snapshot.
  *   5b. orders/edited mà diff rỗng → orders/updated đã ghi trước: đổi đợt gần nhất thành order_edited (BE-4).
- *   6. Có đổi → trong MỘT transaction: 1 sự kiện tổng (order_total + delta) + các sự kiện chi tiết
- *      cùng batch_id, rồi ghi đè snapshot. Lỗi giữa chừng → rollback hết, job thử lại từ đầu.
+ *   6. Có đổi → trong MỘT transaction: hồ sơ khách (BE-5) + 1 sự kiện tổng (order_total + delta)
+ *      + các sự kiện chi tiết cùng batch_id (cùng customer_id), rồi ghi đè snapshot. Lỗi giữa chừng → rollback hết, job thử lại từ đầu.
  */
 class OrderRecorder
 {
@@ -36,6 +36,7 @@ class OrderRecorder
     public function __construct(
         private readonly OrderFetcher $fetcher,
         private readonly OrderDiff $diff,
+        private readonly CustomerProfiles $customers,
     ) {}
 
     /**
@@ -107,6 +108,8 @@ class OrderRecorder
                 'order_name' => $state['name'],
                 'actor_type' => $actorType,
                 'actor_id' => $actorId,
+                // BE-5: hồ sơ khách tạo/cập nhật trong CÙNG transaction → rollback thì không để lại hồ sơ mồ côi
+                'customer_id' => $this->customers->sync($shop, $state['customer'] ?? null),
                 'occurred_at' => $state['updated_at'] ? CarbonImmutable::parse($state['updated_at']) : now(),
             ];
 
