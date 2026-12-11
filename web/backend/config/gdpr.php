@@ -33,6 +33,12 @@ return [
         'users' => 'shop_record',
         'shop_plans' => 'shop_record',
         'plan_usages' => 'shop_record',   // bộ đếm lượt dùng theo tháng: xoá theo users (cascadeOnDelete)    // gói hiện tại của shop: xoá theo users (cascadeOnDelete)
+        // US5 lịch sử đơn — CÓ dữ liệu khách (tên, email, địa chỉ trong before/after).
+        // Tạm thời: shop/redact xoá qua cascade theo users. ⚠ US5 BE-10 thêm OrderHistorySource để
+        // xử lý customers/redact + customers/data_request, rồi đổi 3 dòng này sang 'order_history'.
+        'customers' => 'shop_record',
+        'order_events' => 'shop_record',
+        'order_snapshots' => 'shop_record',
         'shop_profiles' => 'shop_profiles',
         'app_subscriptions' => 'app_subscriptions',
         'webhook_receipts' => 'webhook_receipts',
