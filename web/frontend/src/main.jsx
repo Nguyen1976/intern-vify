@@ -3,8 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes, useNavigate } from 'react-router';
 import RequireShop from './components/RequireShop';
 import BillingPage from './pages/BillingPage';
+import CustomerTimelinePage from './pages/CustomerTimelinePage';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
+import OrderHistoryPage from './pages/OrderHistoryPage';
+import OrderTimelinePage from './pages/OrderTimelinePage';
 import ProductsPage from './pages/ProductsPage';
 
 /** Khi bấm menu bên trái của Admin (ui-nav-menu), App Bridge phát sự kiện này để SPA tự điều hướng. */
@@ -33,6 +36,9 @@ function App() {
                     <Route path="/" element={<HomePage />} />
                     <Route path="/products" element={<ProductsPage />} />
                     <Route path="/billing" element={<BillingPage />} />
+                    <Route path="/order-history" element={<OrderHistoryPage />} />
+                    <Route path="/orders/:orderId/history" element={<OrderTimelinePage />} />
+                    <Route path="/customers/:customerId/history" element={<CustomerTimelinePage />} />
                     <Route path="*" element={<HomePage />} />
                 </Route>
             </Routes>
