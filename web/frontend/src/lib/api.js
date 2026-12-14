@@ -20,7 +20,14 @@ export async function api(path, { method = 'GET', body, query } = {}, retried = 
     }
 
     const url = new URL(`/api${path}`, window.location.origin);
-    Object.entries(query ?? {}).forEach(([k, v]) => v != null && url.searchParams.set(k, v));
+    // Mảng → khoá lặp kiểu Laravel: { type: ['a', 'b'] } → type[]=a&type[]=b
+    Object.entries(query ?? {}).forEach(([k, v]) => {
+        if (Array.isArray(v)) {
+            v.forEach((item) => url.searchParams.append(`${k}[]`, item));
+        } else if (v != null && v !== '') {
+            url.searchParams.set(k, v);
+        }
+    });
 
     const res = await fetch(url, {
         method,
