@@ -1,0 +1,211 @@
+.oh-filters {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    align-items: end;
+}
+
+.oh-table-wrap {
+    overflow-x: auto;
+}
+.oh-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.oh-table th {
+    text-align: left;
+    font-weight: 600;
+    color: #616161;
+    padding: 8px;
+    border-bottom: 1px solid #e3e3e3;
+    white-space: nowrap;
+}
+.oh-table td {
+    padding: 10px 8px;
+    border-bottom: 1px solid #ebebeb;
+    vertical-align: top;
+}
+.oh-table .oh-num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.oh-row--expandable {
+    cursor: pointer;
+}
+.oh-row--expandable:hover > td {
+    background: #f7f7f7;
+}
+.oh-row--open > td {
+    background: #f7f7f7;
+    border-bottom-color: transparent;
+}
+.oh-detail > td {
+    background: #f7f7f7;
+    padding: 0 8px 12px 36px;
+}
+.oh-nowrap {
+    white-space: nowrap;
+}
+.oh-summary {
+    min-width: 220px;
+}
+
+.oh-toggle {
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font-size: 12px;
+    width: 20px;
+    padding: 0;
+    color: #303030;
+}
+.oh-toggle[aria-expanded='true'] {
+    transform: rotate(90deg);
+}
+
+/* Nút dạng chữ (lọc theo khách) — giữ đúng ngữ nghĩa <button>. */
+.oh-linkish {
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    color: #005bd3;
+    cursor: pointer;
+    text-align: left;
+}
+.oh-linkish:hover {
+    text-decoration: underline;
+}
+
+.oh-muted {
+    color: #616161;
+    font-size: 12px;
+}
+.oh-block {
+    display: block;
+}
+
+/* Chênh lệch: xanh khi tăng giá trị đơn, đỏ khi giảm / huỷ / hoàn. */
+.oh-delta--up {
+    color: #047b5d;
+    font-weight: 600;
+}
+.oh-delta--down {
+    color: #c70a24;
+    font-weight: 600;
+}
+.oh-delta--zero {
+    color: #616161;
+}
+
+.oh-change {
+    padding-top: 10px;
+}
+.oh-change + .oh-change {
+    border-top: 1px dashed #e3e3e3;
+    margin-top: 10px;
+}
+.oh-change-head {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+.oh-diff {
+    border-collapse: collapse;
+    font-size: 12px;
+    min-width: 360px;
+}
+.oh-diff th,
+.oh-diff td {
+    padding: 4px 10px 4px 0;
+    text-align: left;
+    vertical-align: top;
+    border: 0;
+}
+.oh-diff th {
+    color: #616161;
+    font-weight: 500;
+}
+.oh-diff .oh-diff-arrow {
+    color: #8a8a8a;
+}
+.oh-diff .oh-diff-before {
+    color: #616161;
+}
+.oh-diff tr.oh-diff--changed .oh-diff-after {
+    font-weight: 600;
+}
+.oh-diff td {
+    max-width: 280px;
+    overflow-wrap: anywhere;
+}
+
+/* Dòng thời gian của một đơn. */
+.oh-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.oh-timeline > li {
+    position: relative;
+    padding: 0 0 20px 24px;
+}
+.oh-timeline > li::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 14px;
+    bottom: 0;
+    width: 2px;
+    background: #e3e3e3;
+}
+.oh-timeline > li:last-child::before {
+    display: none;
+}
+.oh-timeline > li::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid #8a8a8a;
+    box-sizing: border-box;
+}
+.oh-timeline-head {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.oh-timeline-money {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+    font-size: 13px;
+}
+/* Cột cố định để các bảng Trước → Sau của cùng một đợt thẳng hàng nhau. */
+.oh-diff {
+    table-layout: fixed;
+}
+.oh-diff th[scope='row'],
+.oh-diff thead th:first-child {
+    width: 130px;
+}
+.oh-diff .oh-diff-before,
+.oh-diff .oh-diff-after,
+.oh-diff thead th:nth-child(2),
+.oh-diff thead th:nth-child(4) {
+    width: 240px;
+}
+.oh-diff .oh-diff-arrow,
+.oh-diff thead th:nth-child(3) {
+    width: 24px;
+}
