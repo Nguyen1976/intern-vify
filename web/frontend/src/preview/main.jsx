@@ -5,6 +5,7 @@ import PlanLimitBanner from '../components/billing/PlanLimitBanner';
 import SelectionLimitNotice from '../components/billing/SelectionLimitNotice';
 import VisibleOrdersNotice from '../components/billing/VisibleOrdersNotice';
 import { billing, ITEMS_ERROR, QUOTA_ERROR } from './fixtures';
+import OrderHistoryPreview from './OrderHistoryPreview';
 
 const STATES = {
     free: ['Free bình thường', { billing: billing('free', 12) }],
@@ -19,6 +20,15 @@ const STATES = {
     confirming: ['Đang xác nhận thanh toán', { billing: billing('free', 42), confirm: 'confirming' }],
     timeout: ['Chưa thấy gói mới', { billing: billing('free', 42), confirm: 'timeout' }],
     error: ['Lỗi tải', { billing: null, error: new Error('Lỗi 500') }],
+    // US5 · Lịch sử đơn
+    history: ['Lịch sử đơn', { history: 'list' }],
+    'history-empty': ['Lịch sử: rỗng', { history: 'empty' }],
+    'history-loading': ['Lịch sử: đang tải', { history: 'loading' }],
+    'history-error': ['Lịch sử: lỗi', { history: 'error' }],
+    'history-invalid': ['Lịch sử: lọc sai (422)', { history: 'invalid' }],
+    timeline: ['Dòng thời gian 1 đơn', { history: 'timeline' }],
+    'timeline-empty': ['Đơn chưa có thay đổi', { history: 'timeline-empty' }],
+    customer: ['Lịch sử theo khách', { history: 'customer' }],
 };
 
 const noop = () => {};
@@ -76,7 +86,9 @@ function Preview() {
                 {log && <s-paragraph color="subdued">{log}</s-paragraph>}
             </s-box>
 
-            {key === 'orders' ? (
+            {STATES[key][1]?.history ? (
+                <OrderHistoryPreview key={key} mode={STATES[key][1].history} onLog={setLog} />
+            ) : key === 'orders' ? (
                 <OrdersSample />
             ) : key === 'blocked' ? (
                 <s-page heading="Khi server trả 402">
